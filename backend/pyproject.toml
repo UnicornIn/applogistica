@@ -3,8 +3,11 @@ name = "rizos-ops"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
+    "argon2-cffi>=25.1.0",
+    "bcrypt>=5.1.0",
     "fastapi>=0.168.1",
     "pydantic-settings>=2.16.4",
+    "pyjwt>=2.15.1",
     "pymongo>=4.13",
     "uvicorn[standard]>=0.57.0",
 ]

@@ -15,6 +15,8 @@ from app.core.config import Settings, get_settings
 from app.core.db import Mongo
 from app.core.errors import registrar_manejadores
 from app.core.logging import PeticionIdMiddleware, configurar_logging
+from app.modules.auth.router import router as auth_router
+from app.modules.maestros.router import router as maestros_router
 from app.modules.salud.router import router as salud_router
 
 
@@ -24,6 +26,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
+        app.state.settings = settings
         app.state.mongo = Mongo(settings)
         try:
             yield
@@ -47,6 +50,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     registrar_manejadores(app)
 
     app.include_router(salud_router)
+    app.include_router(auth_router)
+    # Siempre al final: /{coleccion} es un comodín
+    app.include_router(maestros_router)
     return app
 
 

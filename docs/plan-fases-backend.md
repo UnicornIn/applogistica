@@ -47,16 +47,16 @@ Hecho:
 - [x] Enums canónicos de §4.1 (`app/shared/enums.py`) e ids `OC-AAMMDD-XXXX` sin colisión.
 - [x] Registro JSON con identificador de petición; `/salud` y `/salud/listo`.
 
-Pendiente:
-
-- [ ] **Esquema de la base**: script versionado que crea las colecciones con validadores JSON Schema (`strict` / `error`) generados desde los modelos, e índices, incluidos los parciales. Incluye las colecciones de fases posteriores, vacías. Migraciones de esquema numeradas y reversibles.
-- [ ] **Semilla**: `config/general` (bodegas, monedas con su escala, `ivaPctPorDefecto`, `modulos`), roles de sistema y el primer superadmin.
-- [ ] **Módulo `auth`**: `POST /auth/login`, `/auth/refresh`, `/auth/logout`, `GET /auth/me`. JWT de 15 min y refresh rotatorio en cookie `HttpOnly`. argon2id; acepta bcrypt `$2b$` y re-hashea al primer ingreso. Límite de intentos por IP y por cuenta.
-- [ ] **Alcance en el servidor**: dependencia de FastAPI que entrega el usuario actual con su rol y su alcance (`bodegas[]`, `clientes[]`) y que todo repositorio aplica al consultar. Un distribuidor solo ve lo suyo desde el primer endpoint.
-- [ ] **Idempotencia**: cabecera `Idempotency-Key` en toda creación, con colección propia e índice único. La misma clave devuelve el mismo documento.
-- [ ] **Maestros**: módulos `catalogo` (productos, insumos), `clientes`, `usuarios`, `config`. `GET /snapshot` con los maestros filtrados por alcance. Las colecciones de negocio rechazan el CRUD genérico con `coleccion_protegida`.
-- [ ] **Auditoría**: colección `auditoria` y una función única para escribir en ella desde los servicios.
+- [x] **Esquema de la base** (`app/db/esquema.py`): 29 colecciones con validadores JSON Schema (`strict` / `error`) e índices, incluidos los parciales y los TTL; también las de fases posteriores, vacías. Se aplica con `python -m app.db esquema` y es idempotente. Los cambios de datos irán en migraciones aparte cuando hagan falta.
+- [x] **Semilla** (`semilla/*.json` + `python -m app.db semilla`): `config/general`, catálogo de 48 permisos y 6 roles de sistema. El primer superadmin con `python -m app.db superadmin`.
+- [x] **Módulo `auth`**: login, refresh rotatorio con detección de reúso, logout, `/auth/me`. argon2id con aceptación y re-hash de bcrypt `$2b$`. Límite de intentos por cuenta y por IP.
+- [x] **Alcance en el servidor**: `Contexto` por petición con permisos efectivos (rol ∪ extras − negados, con vencimiento) y alcance; los roles marcan con `restringeClientes` / `restringeBodegas` si limitan.
+- [x] **Idempotencia**: `Idempotency-Key` por usuario, registrada en la misma transacción que la creación.
+- [x] **Maestros**: CRUD de `config`, `productos`, `insumos`, `clientes`, `usuarios`, `roles` con versión (`If-Match` → `conflicto_version`), referencias verificadas, campos del servidor protegidos y sin escalar privilegios al asignar roles. `GET /snapshot`. Las colecciones de negocio responden `coleccion_protegida`.
+- [x] **Auditoría**: toda escritura de maestros queda en `auditoria`, en la misma transacción.
 - [ ] **Frontend**: `frontend/src/services/db.js` y `auth.js` reescritos contra el servidor conservando su interfaz; desaparecen las cuentas en duro.
+
+Queda para después, a propósito: alta por invitación y recuperación de contraseña (necesitan el envío de correos de la Fase 5; mientras tanto `python -m app.db clave`).
 
 **Pruebas**: login correcto e incorrecto, re-hash de bcrypt, expiración del token, un distribuidor que pide datos de otro cliente recibe vacío, idempotencia, validador de Mongo rechazando un estado inválido.
 

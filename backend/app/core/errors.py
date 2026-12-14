@@ -26,6 +26,7 @@ class CodigoError(StrEnum):
     VIGENCIA_SOLAPADA = "vigencia_solapada"
     NEGATIVO_NO_PERMITIDO = "negativo_no_permitido"
     NO_AUTENTICADO = "no_autenticado"
+    DEMASIADOS_INTENTOS = "demasiados_intentos"
     INTERNO = "interno"
 
 
@@ -40,23 +41,40 @@ ESTADO_HTTP: dict[CodigoError, int] = {
     CodigoError.VIGENCIA_SOLAPADA: 409,
     CodigoError.NEGATIVO_NO_PERMITIDO: 409,
     CodigoError.NO_AUTENTICADO: 401,
+    CodigoError.DEMASIADOS_INTENTOS: 429,
     CodigoError.INTERNO: 500,
 }
 
 
 class ErrorNegocio(Exception):
-    def __init__(self, codigo: CodigoError, mensaje: str, **datos: Any) -> None:
+    def __init__(
+        self, codigo: CodigoError, mensaje: str, *, estado_http: int | None = None, **datos: Any
+    ) -> None:
         super().__init__(mensaje)
         self.codigo = codigo
         self.mensaje = mensaje
+        self.estado_http = estado_http
         self.datos = datos
 
 
+def sin_permiso(permiso: str) -> ErrorNegocio:
+    """`invalid_argument` es el código que el frontend ya traduce como falta de permiso."""
+    return ErrorNegocio(
+        CodigoError.INVALID_ARGUMENT,
+        "No tienes permiso para esta acción",
+        estado_http=403,
+        permiso=permiso,
+    )
+
+
 def _respuesta(
-    codigo: CodigoError, mensaje: str, datos: dict[str, Any] | None = None
+    codigo: CodigoError,
+    mensaje: str,
+    datos: dict[str, Any] | None = None,
+    estado_http: int | None = None,
 ) -> JSONResponse:
     return JSONResponse(
-        status_code=ESTADO_HTTP[codigo],
+        status_code=estado_http or ESTADO_HTTP[codigo],
         content={"error": {"codigo": codigo.value, "mensaje": mensaje, "datos": datos or {}}},
     )
 
@@ -64,7 +82,7 @@ def _respuesta(
 def registrar_manejadores(app: FastAPI) -> None:
     @app.exception_handler(ErrorNegocio)
     async def _negocio(_: Request, exc: ErrorNegocio) -> JSONResponse:
-        return _respuesta(exc.codigo, exc.mensaje, exc.datos)
+        return _respuesta(exc.codigo, exc.mensaje, exc.datos, exc.estado_http)
 
     @app.exception_handler(RequestValidationError)
     async def _validacion(_: Request, exc: RequestValidationError) -> JSONResponse:

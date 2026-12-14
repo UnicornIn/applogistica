@@ -16,9 +16,23 @@ uv run uvicorn app.main:app --reload
 
 Documentación interactiva en `http://localhost:8000/docs` (apagada en producción).
 
+### Preparar una base nueva
+
+```powershell
+uv run python -m app.db esquema       # colecciones, validadores e índices (idempotente)
+uv run python -m app.db semilla       # config/general, catálogo de permisos y roles de sistema
+uv run python -m app.db superadmin --email tu@correo.co --nombre "Tu nombre"
+```
+
+La contraseña se pide por consola y no se muestra. `python -m app.db clave --email X` cambia la de un usuario y cierra sus sesiones abiertas: es la forma de dar acceso mientras no existan las invitaciones por correo.
+
+Los valores iniciales (bodegas, monedas, IVA por defecto, roles) están en `semilla/*.json`: son datos, no código.
+
 Mongo **debe ser replica set**: las transacciones lo exigen. Atlas ya lo es; en local, `mongod --replSet rs0` y `rs.initiate()`.
 
 ## Calidad
+
+Las pruebas de integración usan una base desechable en un MongoDB con replica set (`TEST_MONGODB_URI`, por defecto `mongodb://localhost:27017/?replicaSet=rs0`). Si no hay Mongo, se saltan.
 
 ```powershell
 uv run pytest

@@ -13,7 +13,7 @@ from app.shared.ids import id_pedido
 def _cliente() -> TestClient:
     app = create_app(Settings(entorno="pruebas"))
 
-    @app.get("/_prueba/stock")
+    @app.get("/_prueba/errores/stock")  # tres segmentos: no choca con /{coleccion}/{id}
     async def _stock() -> None:
         raise ErrorNegocio(CodigoError.STOCK_INSUFICIENTE, "Sin stock", sku="P002", disponible=3)
 
@@ -30,7 +30,7 @@ def test_salud_responde_y_trae_id_de_peticion() -> None:
 
 def test_error_de_negocio_trae_codigo_y_datos() -> None:
     with _cliente() as c:
-        r = c.get("/_prueba/stock")
+        r = c.get("/_prueba/errores/stock")
     assert r.status_code == 409
     assert r.json() == {
         "error": {
@@ -43,7 +43,7 @@ def test_error_de_negocio_trae_codigo_y_datos() -> None:
 
 def test_ruta_inexistente_es_not_found() -> None:
     with _cliente() as c:
-        r = c.get("/no-existe")
+        r = c.get("/no/existe/esta-ruta")
     assert r.status_code == 404
     assert r.json()["error"]["codigo"] == "not_found"
 

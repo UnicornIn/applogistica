@@ -86,3 +86,35 @@ class EstadoReserva(StrEnum):
 class TipoReserva(StrEnum):
     PEDIDO = "pedido"
     TRASLADO = "traslado"
+
+
+class EstadoFactura(StrEnum):
+    BORRADOR = "borrador"
+    VIGENTE = "vigente"
+    ANULADA = "anulada"
+
+
+class EstadoAbono(StrEnum):
+    PENDIENTE = "pendiente"
+    CONFIRMADO = "confirmado"
+    RECHAZADO = "rechazado"
+
+
+class ModoComprobante(StrEnum):
+    DB = "db"
+    URL = "url"
+
+
+class EstadoColaSalida(StrEnum):
+    PENDIENTE = "pendiente"
+    ENVIANDO = "enviando"
+    OK = "ok"
+    ERROR = "error"
+    DESCARTADO = "descartado"
+
+
+class EstadoCorreo(StrEnum):
+    PENDIENTE = "pendiente"
+    ENVIADO = "enviado"
+    REBOTADO = "rebotado"
+    FALLIDO = "fallido"
