@@ -1,0 +1,53 @@
+"""Punto de entrada de la API.
+
+Monolito modular: cada dominio vive en `app/modules/<dominio>/` y se registra
+aquí con su router. Ningún módulo lee las colecciones de otro; se hablan a
+través de su capa de servicio.
+"""
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.core.config import Settings, get_settings
+from app.core.db import Mongo
+from app.core.errors import registrar_manejadores
+from app.core.logging import PeticionIdMiddleware, configurar_logging
+from app.modules.salud.router import router as salud_router
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    configurar_logging()
+
+    @asynccontextmanager
+    async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
+        app.state.mongo = Mongo(settings)
+        try:
+            yield
+        finally:
+            await app.state.mongo.cerrar()
+
+    app = FastAPI(
+        title="Rizos Ops API",
+        version="0.1.0",
+        lifespan=ciclo_de_vida,
+        docs_url=None if settings.entorno == "produccion" else "/docs",
+    )
+    app.add_middleware(PeticionIdMiddleware)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origenes,
+        allow_credentials=True,  # el refresh viaja en cookie HttpOnly (§7)
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Request-ID"],
+    )
+    registrar_manejadores(app)
+
+    app.include_router(salud_router)
+    return app
+
+
+app = create_app()

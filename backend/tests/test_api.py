@@ -1,0 +1,55 @@
+"""La forma de las respuestas, sin base de datos."""
+
+from datetime import UTC, datetime
+
+from fastapi.testclient import TestClient
+
+from app.core.config import Settings
+from app.core.errors import CodigoError, ErrorNegocio
+from app.main import create_app
+from app.shared.ids import id_pedido
+
+
+def _cliente() -> TestClient:
+    app = create_app(Settings(entorno="pruebas"))
+
+    @app.get("/_prueba/stock")
+    async def _stock() -> None:
+        raise ErrorNegocio(CodigoError.STOCK_INSUFICIENTE, "Sin stock", sku="P002", disponible=3)
+
+    return TestClient(app)
+
+
+def test_salud_responde_y_trae_id_de_peticion() -> None:
+    with _cliente() as c:
+        r = c.get("/salud", headers={"X-Request-ID": "abc"})
+    assert r.status_code == 200
+    assert r.json() == {"estado": "ok"}
+    assert r.headers["X-Request-ID"] == "abc"
+
+
+def test_error_de_negocio_trae_codigo_y_datos() -> None:
+    with _cliente() as c:
+        r = c.get("/_prueba/stock")
+    assert r.status_code == 409
+    assert r.json() == {
+        "error": {
+            "codigo": "stock_insuficiente",
+            "mensaje": "Sin stock",
+            "datos": {"sku": "P002", "disponible": 3},
+        }
+    }
+
+
+def test_ruta_inexistente_es_not_found() -> None:
+    with _cliente() as c:
+        r = c.get("/no-existe")
+    assert r.status_code == 404
+    assert r.json()["error"]["codigo"] == "not_found"
+
+
+def test_id_de_pedido_tiene_formato_y_no_colisiona() -> None:
+    ahora = datetime(2026, 10, 20, tzinfo=UTC)
+    ids = {id_pedido(ahora) for _ in range(500)}
+    assert all(i.startswith("OC-261020-") and len(i) == 14 for i in ids)
+    assert len(ids) > 490  # 32^4 combinaciones en el mismo segundo

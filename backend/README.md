@@ -1,0 +1,68 @@
+# Backend — Rizos Ops API
+
+Python + FastAPI sobre MongoDB Atlas (base `rizos_ops`). Monolito modular.
+Especificación: [`../docs/requerimientos-backend.md`](../docs/requerimientos-backend.md) · Orden de trabajo: [`../docs/plan-fases-backend.md`](../docs/plan-fases-backend.md).
+
+## Arrancar
+
+Requiere [uv](https://docs.astral.sh/uv/).
+
+```powershell
+cd backend
+copy .env.example .env      # y completar MONGODB_URI
+uv sync
+uv run uvicorn app.main:app --reload
+```
+
+Documentación interactiva en `http://localhost:8000/docs` (apagada en producción).
+
+Mongo **debe ser replica set**: las transacciones lo exigen. Atlas ya lo es; en local, `mongod --replSet rs0` y `rs.initiate()`.
+
+## Calidad
+
+```powershell
+uv run pytest
+uv run ruff check .
+uv run ruff format .
+uv run mypy app tests
+```
+
+Los cuatro deben pasar antes de subir un cambio.
+
+## Estructura
+
+```
+app/
+├── main.py            create_app(): middlewares, manejadores de error, routers
+├── core/              infraestructura compartida, sin lógica de negocio
+│   ├── config.py      variables de entorno (pydantic-settings)
+│   ├── db.py          cliente Mongo, Decimal ↔ Decimal128, en_transaccion()
+│   ├── money.py       redondeo por moneda y las igualdades de §5.3
+│   ├── errors.py      catálogo de errores de §6.5 y forma única de respuesta
+│   └── logging.py     JSON por línea con identificador de petición
+├── shared/            enums canónicos (§4.1) e identificadores
+└── modules/<dominio>/ un paquete por dominio
+tests/
+```
+
+### Cómo se escribe un módulo
+
+```
+modules/pedidos/
+├── router.py       HTTP: valida entrada, llama al servicio, nada más
+├── service.py      reglas de negocio y transacciones
+├── repository.py   único lugar que toca las colecciones del dominio
+└── schemas.py      modelos Pydantic de entrada y salida
+```
+
+Reglas:
+
+- **Un módulo no lee las colecciones de otro.** Si `pedidos` necesita stock, llama a `inventario.service`. Es lo que permite extraer un módulo a su propio servicio más adelante sin reescribirlo.
+- **Dinero o stock → `mongo.en_transaccion()`**. Nada de escrituras sueltas.
+- **Montos en `Decimal`**, nunca `float`. El códec los guarda como `Decimal128`.
+- **Errores con `ErrorNegocio(CodigoError.X, mensaje, **datos)`**, con el dato que el operario necesita (qué SKU, cuánto falta).
+- **Ningún valor de negocio en el código**: tarifas, escalas de moneda y mínimos salen de la base.
+
+### Procesos
+
+Hoy hay un proceso: la API. El **worker** (correos, reconciliación nocturna de inventario, cola de salida) se agrega en la Fase 1 como un segundo punto de entrada sobre este mismo paquete, para reutilizar los servicios sin duplicarlos.
