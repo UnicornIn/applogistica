@@ -54,7 +54,7 @@ Hecho:
 - [x] **Idempotencia**: `Idempotency-Key` por usuario, registrada en la misma transacción que la creación.
 - [x] **Maestros**: CRUD de `config`, `productos`, `insumos`, `clientes`, `usuarios`, `roles` con versión (`If-Match` → `conflicto_version`), referencias verificadas, campos del servidor protegidos y sin escalar privilegios al asignar roles. `GET /snapshot`. Las colecciones de negocio responden `coleccion_protegida`.
 - [x] **Auditoría**: toda escritura de maestros queda en `auditoria`, en la misma transacción.
-- [ ] **Frontend**: `frontend/src/services/db.js` y `auth.js` reescritos contra el servidor conservando su interfaz; desaparecen las cuentas en duro.
+- [x] **Frontend**: `services/db.js` y `auth.js` eligen adaptador según `VITE_API_URL`: con ella hablan con el servidor (`dbServidor.js`, `authServidor.js`, `api.js`); sin ella siguen en modo demostración. Token de acceso solo en memoria, renovación por cookie `HttpOnly`, sesión recuperada al recargar. Los maestros se refrescan cada 30 s y tras cada escritura; las colecciones de operación se entregan vacías hasta su fase y escribir en ellas avisa. El adaptador traduce la forma vieja de `usuarios` y `clientes` mientras se rehacen esos formularios (§3.5).
 
 Queda para después, a propósito: alta por invitación y recuperación de contraseña (necesitan el envío de correos de la Fase 5; mientras tanto `python -m app.db clave`).
 

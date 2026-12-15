@@ -1,7 +1,9 @@
 import { db } from './db.js';
-import { ACCOUNTS } from './auth.js';
+import { ACCOUNTS } from './authLocal.js';
+import { MODO_SERVIDOR } from './api.js';
 const KEY = 'rf:seeded';
 export async function seedIfEmpty(){
+  if(MODO_SERVIDOR) return; // los datos reales vienen del servidor
   if(localStorage.getItem(KEY)) return; localStorage.setItem(KEY, '1');
   const now = Date.now();
   await db.doc('config/general').set({ bodegas:[{id:'bog',nombre:'Bogotá',tieneInsumos:false},{id:'med',nombre:'Medellín (planta)',tieneInsumos:true}], bodegaPlanta:'med', bodegaWeb:'bog', correoFacturacion:'facturacion@rizosfelices.co', objetivoDias:45 });

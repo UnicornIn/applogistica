@@ -53,3 +53,19 @@ def test_id_de_pedido_tiene_formato_y_no_colisiona() -> None:
     ids = {id_pedido(ahora) for _ in range(500)}
     assert all(i.startswith("OC-261020-") and len(i) == 14 for i in ids)
     assert len(ids) > 490  # 32^4 combinaciones en el mismo segundo
+
+
+def test_cors_permite_las_cabeceras_que_usa_el_frontend() -> None:
+    with _cliente() as c:
+        r = c.options(
+            "/clientes/x",
+            headers={
+                "Origin": "http://localhost:5173",
+                "Access-Control-Request-Method": "PUT",
+                "Access-Control-Request-Headers": (
+                    "authorization,content-type,if-match,idempotency-key"
+                ),
+            },
+        )
+    assert r.status_code == 200
+    assert r.headers["access-control-allow-credentials"] == "true"

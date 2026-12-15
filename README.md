@@ -9,3 +9,17 @@ Plataforma de logística y distribuidores de Rizos Felices.
 | [`docs/`](docs/) | Especificación (`requerimientos-*.md`), plan por fases y PRD |
 
 Empezar por [`docs/plan-fases-backend.md`](docs/plan-fases-backend.md).
+
+## Desarrollo local
+
+1. MongoDB con replica set y el backend: ver [`backend/README.md`](backend/README.md).
+2. Frontend contra el backend:
+
+```powershell
+cd frontend
+copy .env.example .env.local
+npm install
+npm run dev
+```
+
+Sin `VITE_API_URL` el frontend arranca en **modo demostración** (datos en el navegador y cuentas de prueba), útil para trabajar pantallas sin servidor.

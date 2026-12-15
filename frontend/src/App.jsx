@@ -22,9 +22,10 @@ function safeView(c){
 
 export default function App(){
   useStore();
-  const { acct, setAcct, signOut } = useSession();
+  const { acct, setAcct, signOut, restoring } = useSession();
   const ready = useCollections(acct);
 
+  if(restoring) return <Center h="Cargando"><p className="sub">Recuperando tu sesión.</p></Center>;
   if(!acct) return <><Login onDone={setAcct} /><Toasts /></>;
   if(!ready) return <Center h="Cargando"><p className="sub">Conectando con los datos de la operación.</p></Center>;
 
