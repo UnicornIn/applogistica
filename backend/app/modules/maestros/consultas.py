@@ -7,6 +7,7 @@ No aplica permisos: quien llama ya validó los suyos.
 
 from typing import Any
 
+from pymongo.asynchronous.client_session import AsyncClientSession
 from pymongo.asynchronous.database import AsyncDatabase
 
 Doc = dict[str, Any]
@@ -27,3 +28,28 @@ async def existentes(db: AsyncDatabase[Any], coleccion: str, ids: set[str]) -> s
         return set()
     cursor = db[coleccion].find({"_id": {"$in": list(ids)}}, {"_id": 1})
     return {d["_id"] async for d in cursor}
+
+
+async def documentos(
+    db: AsyncDatabase[Any],
+    coleccion: str,
+    ids: set[str],
+    s: AsyncClientSession | None = None,
+) -> dict[str, Doc]:
+    if coleccion not in {"productos", "insumos", "clientes"}:
+        raise ValueError(f"{coleccion} no es un maestro consultable")
+    if not ids:
+        return {}
+    cursor = db[coleccion].find({"_id": {"$in": list(ids)}}, session=s)
+    return {d["_id"]: d async for d in cursor}
+
+
+async def cliente(
+    db: AsyncDatabase[Any], cliente_id: str, s: AsyncClientSession | None = None
+) -> Doc | None:
+    return await db.clientes.find_one({"_id": cliente_id}, session=s)
+
+
+async def productos_activos(db: AsyncDatabase[Any]) -> list[Doc]:
+    cursor = db.productos.find({"activo": True}).sort("_id", 1)
+    return [d async for d in cursor]

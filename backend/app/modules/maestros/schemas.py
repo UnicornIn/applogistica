@@ -132,5 +132,7 @@ class Config(Modelo):
     correoFacturacion: TextoOpc = None
     objetivoDias: Annotated[int, Field(ge=1, le=365)] = 45
     monedas: dict[Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}$")], Moneda]
+    # Moneda en que está el PVP del catálogo; sin lista, solo esos clientes tienen precio
+    monedaPvp: Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}$")] | None = None
     ivaPctPorDefecto: Porcentaje
     modulos: dict[Id, bool] = Field(default_factory=dict)

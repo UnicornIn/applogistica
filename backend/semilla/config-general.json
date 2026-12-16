@@ -10,6 +10,7 @@
   "correoFacturacion": null,
   "objetivoDias": 45,
   "monedas": { "COP": { "escala": 0 }, "USD": { "escala": 2 } },
+  "monedaPvp": "COP",
   "ivaPctPorDefecto": "19",
   "modulos": { "produccion": false, "tiendaWeb": false }
 }

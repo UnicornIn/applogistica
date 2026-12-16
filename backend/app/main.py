@@ -18,6 +18,7 @@ from app.core.logging import PeticionIdMiddleware, configurar_logging
 from app.modules.auth.router import router as auth_router
 from app.modules.inventario.router import router as inventario_router
 from app.modules.maestros.router import router as maestros_router
+from app.modules.precios.router import router as precios_router
 from app.modules.salud.router import router as salud_router
 
 
@@ -59,6 +60,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(salud_router)
     app.include_router(auth_router)
     app.include_router(inventario_router)
+    app.include_router(precios_router)
     # Siempre al final: /{coleccion} es un comodín
     app.include_router(maestros_router)
     return app

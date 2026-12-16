@@ -19,6 +19,7 @@ from app.core.db import Mongo
 from app.core.errors import CodigoError, ErrorNegocio, sin_permiso
 from app.modules.maestros.recursos import PROTEGIDAS, RECURSOS, SNAPSHOT, Recurso
 from app.modules.maestros.repository import Doc, MaestrosRepository
+from app.modules.precios import consultas as consultas_precios
 
 META = frozenset({"version", "creadoEn", "actualizadoEn"})
 LIMITE_MAXIMO = 500
@@ -99,7 +100,11 @@ class MaestrosService:
                 continue
             docs = await self.repo.listar(nombre, filtro, None, LIMITE_SNAPSHOT)
             resultado[nombre] = [a_salida(d) for d in docs]
-        resultado["listasPrecio"] = []  # llega en la fase 2
+        resultado["listasPrecio"] = (
+            [a_salida(d) for d in await consultas_precios.listas(self.repo.db)]
+            if self.ctx.puede("precios.ver")
+            else []
+        )
         return resultado
 
     @staticmethod
@@ -364,6 +369,10 @@ class MaestrosService:
         for campo in ("bodegaPlanta", "bodegaWeb"):
             if doc.get(campo) is not None:
                 self._faltantes("bodega", {doc[campo]} - set(ids))
+        if doc.get("monedaPvp") is not None and doc["monedaPvp"] not in doc["monedas"]:
+            raise ErrorNegocio(
+                CodigoError.INVALID_ARGUMENT, "Moneda no configurada", moneda=doc["monedaPvp"]
+            )
 
     @staticmethod
     def _faltantes(que: str, ids: set[str]) -> None:

@@ -26,7 +26,7 @@ uv run python -m app.db superadmin --email tu@correo.co --nombre "Tu nombre"
 
 La contraseña se pide por consola y no se muestra. `python -m app.db clave --email X` cambia la de un usuario y cierra sus sesiones abiertas: es la forma de dar acceso mientras no existan las invitaciones por correo.
 
-Los valores iniciales (bodegas, monedas, IVA por defecto, roles) están en `semilla/*.json`: son datos, no código.
+Los valores iniciales (bodegas, monedas, moneda del PVP, IVA por defecto, roles) están en `semilla/*.json`: son datos, no código. Sobre una base que ya existe, `semilla` actualiza permisos y roles de sistema y **agrega** a `config/general` los campos nuevos de la semilla sin tocar los que ya tienen valor.
 
 Mongo **debe ser replica set**: las transacciones lo exigen. Atlas ya lo es; en local, `mongod --replSet rs0` y `rs.initiate()`.
 

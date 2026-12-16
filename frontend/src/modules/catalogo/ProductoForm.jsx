@@ -1,4 +1,4 @@
-import { L, prod, bodegas } from '../../lib/data.js';
+import { L, prod, bodegas, cfg } from '../../lib/data.js';
 import { db } from '../../services/db.js';
 import { N, safeId } from '../../lib/format.js';
 import { openModal, closeModal, toast, run } from '../../lib/ui.js';
@@ -10,7 +10,7 @@ function Form({ p }){
     if(!p.id && prod(id)){ toast('Ya existe un producto con ese SKU.', true); return; }
     const stockMin = {}; bodegas().forEach(b => { const v = N(e['min_' + b.id]?.value); if(v) stockMin[b.id] = v; });
     const bom = L('insumos').map(i => ({ insumo: i.id, cant: N(e['bom_' + i.id]?.value) })).filter(b => b.cant > 0);
-    if(await run(() => db.doc('productos/' + id).set({ nombre: e.nombre.value.trim(), linea: e.linea.value.trim(), presentacion: e.presentacion.value.trim(), pvp: N(e.pvp.value), activo: e.activo.checked, stockMin, bom }), 'Producto guardado.')) closeModal();
+    if(await run(() => db.doc('productos/' + id).set({ nombre: e.nombre.value.trim(), linea: e.linea.value.trim(), presentacion: e.presentacion.value.trim(), pvp: N(e.pvp.value), ivaPct: e.ivaPct.value === '' ? null : N(e.ivaPct.value), activo: e.activo.checked, stockMin, bom }), 'Producto guardado.')) closeModal();
   };
   return (
     <form onSubmit={submit}>
@@ -19,7 +19,8 @@ function Form({ p }){
         <div><label htmlFor="pf-n">Nombre</label><input id="pf-n" name="nombre" defaultValue={p.nombre || ''} required /></div>
         <div><label htmlFor="pf-l">Línea</label><input id="pf-l" name="linea" defaultValue={p.linea || ''} placeholder="Special, Men, Plus, Litro, Accesorios" /></div>
         <div><label htmlFor="pf-p">Presentación</label><input id="pf-p" name="presentacion" defaultValue={p.presentacion || ''} placeholder="250 ml" /></div>
-        <div><label htmlFor="pf-v">PVP en la web (COP)</label><input id="pf-v" type="number" min="0" name="pvp" defaultValue={p.pvp ?? ''} required /></div>
+        <div><label htmlFor="pf-v">PVP en la web ({cfg().monedaPvp || 'COP'})</label><input id="pf-v" type="number" min="0" name="pvp" defaultValue={p.pvp ?? ''} required /></div>
+        <div><label htmlFor="pf-i">IVA del producto (%)</label><input id="pf-i" type="number" min="0" max="100" step="any" name="ivaPct" defaultValue={p.ivaPct ?? ''} placeholder={cfg().ivaPctPorDefecto != null ? `Vacío = ${cfg().ivaPctPorDefecto} de la configuración` : ''} /></div>
         <div><label className="inline" style={{ marginTop: 36 }}><input type="checkbox" name="activo" defaultChecked={p.activo !== false} /> Producto activo</label></div>
       </div>
       <h3>Stock mínimo por bodega</h3>

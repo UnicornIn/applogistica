@@ -12,6 +12,8 @@ import { DEV_EST } from '../devoluciones/constants.js';
 import { openDev } from '../devoluciones/DevolucionDetalle.jsx';
 import { openClienteEditar } from './ClienteForm.jsx';
 import Clientes from './Clientes.jsx';
+import PreciosCliente from './PreciosCliente.jsx';
+import { MODO_SERVIDOR } from '../../services/api.js';
 
 const TABS = { resumen: 'Resumen', precios: 'Precios', pedidos: 'Pedidos', devoluciones: 'Devoluciones' };
 
@@ -60,7 +62,7 @@ export default function Cliente({ c, param }){
   const pedirComo = () => { S.preview = { rol: 'distribuidor', clienteId: x.id }; S.cart = {}; go('nuevo'); };
   let body = null;
   if(tab === 'resumen') body = <Resumen x={x} />;
-  if(tab === 'precios' && admin) body = <Precios key={x.id} x={x} />;
+  if(tab === 'precios' && admin) body = MODO_SERVIDOR ? <PreciosCliente key={x.id} x={x} /> : <Precios key={x.id} x={x} />;
   if(tab === 'pedidos'){
     const P = L('pedidos').filter(p => p.clienteId === x.id && inR(p.fechas?.recibido)).sort((a, b) => (b.fechas?.recibido || 0) - (a.fechas?.recibido || 0));
     body = <><DateBar label="Fecha del pedido" />{P.length ? <PedidosTable list={P} c={{ rol: 'distribuidor' }} /> : <Empty>No hay pedidos en estas fechas.</Empty>}</>;

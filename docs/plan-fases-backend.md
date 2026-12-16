@@ -28,7 +28,7 @@ Fase 0  Cimientos ─┬─► Fase 1  Inventario ─┐
                          Fase 7  Cartera
 ```
 
-Las fases 1 y 2 son independientes entre sí y pueden ir en paralelo. **Las fases 0 a 4 son el camino crítico**: con ellas un distribuidor pide, bodega despacha, el inventario cuadra y el histórico está disponible.
+Fases 0, 1 y 2 terminadas. **Las fases 0 a 4 son el camino crítico**: con ellas un distribuidor pide, bodega despacha, el inventario cuadra y el histórico está disponible. Qué falta exactamente para apagar la plataforma anterior está en *Ruta mínima para reemplazar la plataforma anterior*, más abajo.
 
 ---
 
@@ -47,7 +47,7 @@ Hecho:
 - [x] Enums canónicos de §4.1 (`app/shared/enums.py`) e ids `OC-AAMMDD-XXXX` sin colisión.
 - [x] Registro JSON con identificador de petición; `/salud` y `/salud/listo`.
 
-- [x] **Esquema de la base** (`app/db/esquema.py`): 29 colecciones con validadores JSON Schema (`strict` / `error`) e índices, incluidos los parciales y los TTL; también las de fases posteriores, vacías. Se aplica con `python -m app.db esquema` y es idempotente. Los cambios de datos irán en migraciones aparte cuando hagan falta.
+- [x] **Esquema de la base** (`app/db/esquema.py`): 30 colecciones con validadores JSON Schema (`strict` / `error`) e índices, incluidos los parciales y los TTL; también las de fases posteriores, vacías. Se aplica con `python -m app.db esquema` y es idempotente. Los cambios de datos irán en migraciones aparte cuando hagan falta.
 - [x] **Semilla** (`semilla/*.json` + `python -m app.db semilla`): `config/general`, catálogo de 48 permisos y 6 roles de sistema. El primer superadmin con `python -m app.db superadmin`.
 - [x] **Módulo `auth`**: login, refresh rotatorio con detección de reúso, logout, `/auth/me`. argon2id con aceptación y re-hash de bcrypt `$2b$`. Límite de intentos por cuenta y por IP.
 - [x] **Alcance en el servidor**: `Contexto` por petición con permisos efectivos (rol ∪ extras − negados, con vencimiento) y alcance; los roles marcan con `restringeClientes` / `restringeBodegas` si limitan.
@@ -91,22 +91,29 @@ Worker `app/worker/`:
 
 ## Fase 2 — Precio e impuesto
 
-**Objetivo**: que el servidor sepa, para cualquier cliente, producto, fecha y cantidad, qué precio y qué IVA aplican. Puede ir en paralelo con la Fase 1.
+**Objetivo**: que el servidor sepa, para cualquier cliente, producto, fecha y cantidad, qué precio y qué IVA aplican.
 
 Módulo `app/modules/precios/`:
 
-- [ ] `listasPrecio` con renglones embebidos, `clienteListas` con vigencia y prioridad, `precioCambios`.
-- [ ] Asignación de lista con verificación de solape **dentro de la transacción** (`vigencia_solapada`).
-- [ ] Todo cambio de precio escribe `precioCambios` en la misma transacción, con autor y motivo.
-- [ ] Resolución: lista vigente de mayor prioridad con la mayor `cantMinima ≤ cant` → precio especial del cliente → `pvp × (1 − descuentoPct/100)`. Devuelve precio, `ivaPct`, moneda, `listaPrecioId` y `origenPrecio`.
-- [ ] `GET /precios/resolver` para que el carrito previsualice.
-- [ ] `productos.ivaPct` y `clientes.aplicaIva` en los modelos; IVA de la línea = `aplicaIva ? ivaPct : 0`.
+- [x] `listasPrecio` con renglones embebidos, `clienteListas` con vigencia y prioridad, `precioCambios`.
+- [x] Asignación de lista con verificación de solape **dentro de la transacción** (`vigencia_solapada`), serializada con un candado (`app/core/candado.py`) para que dos asignaciones simultáneas no pasen las dos. Una lista solo se asigna a clientes de su misma moneda: un pedido nunca mezcla monedas.
+- [x] Todo cambio de precio escribe `precioCambios` en la misma transacción, con autor y motivo; cambiar o retirar un precio sin motivo se rechaza.
+- [x] Resolución: lista vigente de mayor prioridad con la mayor `cantMinima ≤ cant` → precio especial del cliente → `pvp × (1 − descuentoPct/100)`. Devuelve precio, `ivaPct`, moneda, `listaPrecioId` y `origenPrecio`. `PreciosService.cotizar_en()` es lo que usará pedidos dentro de su transacción.
+- [x] `POST /precios/cotizar` (carrito completo con `subtotal`, `impuestos` y `total`) y `GET /precios/resolver` (un renglón).
+- [x] `productos.ivaPct` y `clientes.aplicaIva`; IVA de la línea = `aplicaIva ? ivaPct : 0`, en cero cuando no aplica. Prueba automática de que el 19 no aparece en el código.
 
-**Frontend**: pantalla de listas de precio (grupo Maestros), campos `ivaPct` en producto y `aplicaIva` / `moneda` en cliente, columna de precio efectivo y su origen en la ficha del cliente.
+Decisiones tomadas al construirla:
 
-**Pruebas**: resolución por cada origen, vigencia, prioridad, `cantMinima`, redondeo COP y USD, solape rechazado, dos clientes compartiendo una lista.
+- **El precio especial es una lista propia del cliente** (`LP-CLI-<cliente>`, campo `propiaDe`). Así tiene el mismo historial, la misma validación y el mismo redondeo que cualquier lista, sin una estructura aparte. `clientes.precios{}` queda sin uso: la pestaña de precios lee `GET /precios/clientes/{id}`.
+- **`listasPrecio` y `clienteListas` se escriben por endpoint, no por CRUD genérico** (a diferencia de §6.1): el historial y el solape tienen que ir en la misma transacción que el cambio.
+- **`config.monedaPvp`** dice en qué moneda está el PVP. Sin lista ni precio especial, un cliente que compra en otra moneda **no tiene precio** (error con el SKU), en vez de convertir.
+- Permisos nuevos: `precios.ver` y `precios.editar` (listas); `clientes.precios` (especiales y asignaciones de un cliente).
 
-**Hecho cuando**: criterios 1 a 10 de §12.
+**Frontend**: [x] pantalla *Listas de precio* en Maestros (crear, editar, duplicar, ver clientes y cambios); [x] pestaña de precios del cliente con lista aplicada, asignar/terminar listas, precio especial, **precio efectivo con su origen** e historial; [x] `ivaPct` en producto y `aplicaIva` / `moneda` en cliente; [x] `money()` con la escala de cada moneda; [x] mensajes en español para `vigencia_solapada`, `conflicto_version`, `stock_insuficiente`, `pedido_minimo` y `precio_desactualizado`. Pendiente: carga masiva de listas por archivo.
+
+**Pruebas**: [x] resolución por cada origen, vigencia de lista y de asignación, prioridad, `cantMinima`, redondeo COP y USD (17,90 se queda en 17,90), escala inválida rechazada, monedas distintas rechazadas, `aplicaIva` y `ivaPct` como datos, solape (incluido el contiguo, que sí cabe), **dos asignaciones simultáneas**, dos clientes compartiendo una lista, historial con motivo, conflicto de versión, idempotencia, alcance del distribuidor.
+
+**Hecho cuando**: criterios 1 a 10 de §12. Los de precio (7 a 10) y los de dinero (1, 2, 3, 5, 6) ya se cumplen en la cotización; el 4 ("cambiar `ivaPct` no altera un pedido creado") se prueba en la Fase 3, cuando existan pedidos.
 
 ---
 
@@ -146,6 +153,33 @@ Carpeta `backend/migracion/`, script de **solo lectura sobre el origen**, idempo
 **Hecho cuando**: los conteos esperados de `prd/06` cuadran, los 32 SKU usados en pedidos existen y ningún pedido migrado queda activo.
 
 > **Salida a producción** al cerrar esta fase, con copia de seguridad probada y la contraseña del correo rotada.
+
+---
+
+## Ruta mínima para reemplazar la plataforma anterior
+
+La plataforma anterior hace cuatro cosas: el distribuidor crea el pedido, llega un **correo a tesorería y a la bodega** (`distribuidores/Backend/app/orders/routes.py:361-378`), alguien lo marca **"facturado"** y luego **"en camino"**. Para apagarla, la nueva tiene que hacer al menos eso, sin perder lo que ya se ganó (precio del servidor, stock reservado, IVA explícito).
+
+| # | Bloque | Estado | Qué incluye |
+|---|---|---|---|
+| 1 | Inventario | Hecho (Fase 1) | Reservas atómicas y despacho FIFO, listos para pedidos |
+| 2 | Precio e IVA | Hecho (Fase 2) | `cotizar_en()` listo para congelar en el pedido |
+| 3 | **Pedidos, backend** | Falta | Crear (precio, mínimo, reserva, idempotencia), preparar, despachar (parcial), entregar, cancelar, listar paginado con alcance, detalle |
+| 4 | **Pedidos, pantallas** | Falta | `nuevo` (carrito con `cotizar`), `pedido` (detalle y acciones), `preparar` (cola de bodega con lotes), lista con los dos ejes; `constants.js` sin `facturado` en el flujo logístico |
+| 5 | **Factura mínima** | Falta | Registrar el número de factura de Siigo de un pedido despachado → `estadoPago: facturado`. Es el paso "facturado" de hoy. La cartera completa (abonos, saldos) sigue en la Fase 7 |
+| 6 | **Aviso de pedido nuevo** | Falta | Correo a tesorería y a la bodega del cliente al crear, y al cliente si el despacho fue parcial: cola `correos` + envío desde el worker. Se adelanta de la Fase 5 lo mínimo. Requiere la contraseña del correo **rotada** |
+| 7 | **Usuarios desde la pantalla** | Falta | Crear usuario con correo y clave temporal; hoy solo por consola. Los distribuidores migrados entran con su clave de siempre (se conserva el hash bcrypt) |
+| 8 | Migración (Fase 4) | Falta | Maestros, usuarios, listas, histórico de pedidos solo para consulta |
+| 9 | **Puesta en línea** | Falta, sin decidir | Dónde corren la API, el worker y el frontend; dominio y HTTPS; usuario de Atlas sin `update`/`delete` en `movimientos`; copia de seguridad probada |
+
+Lo que **no** hace falta para salir y se queda en su fase: tiempo real por WebSocket (la consulta cada 30 s alcanza), administración de permisos sueltos, suplantación (el administrador crea el pedido eligiendo el cliente), traslados, devoluciones, cartera, producción, tienda web.
+
+Lo que bloquea y **no es código**, y conviene empezar ya porque es lo más largo:
+
+- **Conteo físico por bodega y SKU**: es la carga inicial. Sin él no hay stock que reservar y ningún pedido pasa.
+- Respuestas de Operaciones: **N6** (65 pedidos abiertos en la plataforma vieja), **N2** (múltiplos por línea), **N3** (tipo de cliente), **N5** (`margenes`).
+- Las listas de precio reales: `LP-NACIONAL` sale de la migración; las de exportación también, pero alguien debe confirmar que los precios vigentes son esos.
+- Rotar la contraseña del correo que la plataforma vieja imprime en consola.
 
 ---
 

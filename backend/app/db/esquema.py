@@ -90,6 +90,7 @@ COLECCIONES: list[Coleccion] = [
                 obj(["id", "nombre"], id=TXT, nombre=TXT, tieneInsumos=BOOL, activo=BOOL)
             ),
             monedas={"bsonType": "object", "additionalProperties": obj(["escala"], escala=ENTERO)},
+            monedaPvp=TXT_O,
             ivaPctPorDefecto=DEC,
             modulos=OBJ_LIBRE,
             version=ENTERO,
@@ -255,50 +256,73 @@ COLECCIONES: list[Coleccion] = [
     Coleccion(
         "listasPrecio",
         obj(
-            ["_id", "nombre", "moneda", "vigenteDesde", "activa", "items"],
+            ["_id", "nombre", "moneda", "vigenteDesde", "activa", "items", "version"],
             _id=TXT,
             nombre=TXT,
             moneda=TXT,
             vigenteDesde=FECHA,
             vigenteHasta=FECHA_O,
             activa=BOOL,
+            # Lista propia de un cliente: sus precios especiales (§5.1 paso 2)
+            propiaDe=TXT_O,
             items=lista(
                 obj(["sku", "precio", "cantMinima"], sku=TXT, precio=DEC, cantMinima=ENTERO)
             ),
+            creadaPor=TXT_O,
+            creadaEn=FECHA_O,
+            actualizadaEn=FECHA_O,
+            version=ENTERO,
         ),
+        [
+            _i(
+                "propia_unica",
+                [("propiaDe", ASCENDING)],
+                unique=True,
+                partialFilterExpression={"propiaDe": {"$type": "string"}},
+            )
+        ],
     ),
     Coleccion(
         "clienteListas",
         obj(
             ["clienteId", "listaId", "prioridad", "desde"],
+            _id=TXT,
             clienteId=TXT,
             listaId=TXT,
             prioridad=ENTERO,
             desde=FECHA,
             hasta=FECHA_O,
+            creadaPor=TXT_O,
+            creadaEn=FECHA_O,
         ),
         [
             _i(
                 "cliente_prioridad_desde",
                 [("clienteId", ASCENDING), ("prioridad", ASCENDING), ("desde", ASCENDING)],
                 unique=True,
-            )
+            ),
+            _i("lista", [("listaId", ASCENDING)]),
         ],
     ),
     Coleccion(
         "precioCambios",
         obj(
-            ["listaId", "sku", "precioDespues", "usuarioId", "creadoEn"],
+            ["listaId", "sku", "usuarioId", "creadoEn"],
             listaId=TXT,
             sku=TXT,
+            cantMinima=ENTERO,
             precioAntes=DEC_O,
-            precioDespues=DEC,
+            precioDespues=DEC_O,  # null = renglón retirado
             usuarioId=TXT,
+            actuandoComo=TXT_O,
             motivo=TXT_O,
             creadoEn=FECHA,
         ),
         [_i("lista_sku", [("listaId", ASCENDING), ("sku", ASCENDING), ("creadoEn", DESCENDING)])],
     ),
+    # Serializa comprobaciones que ningún índice expresa (vigencias que no se
+    # cruzan): dos transacciones que toman el mismo candado chocan y una reintenta
+    Coleccion("candados", obj(["_id"], _id=TXT, fecha=FECHA_O)),
     # Operación (fases 1 y 3)
     Coleccion(
         "pedidos",

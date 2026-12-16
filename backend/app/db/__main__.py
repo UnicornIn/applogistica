@@ -69,7 +69,20 @@ async def semilla(mongo: Mongo, _: argparse.Namespace) -> None:
         {"$setOnInsert": {**config, "version": 1, "creadoEn": ahora, "actualizadoEn": ahora}},
         upsert=True,
     )
-    print("config/general:", "creada" if resultado.upserted_id else "ya existía, no se modificó")
+    if resultado.upserted_id:
+        print("config/general: creada")
+    else:
+        # Campos que una versión nueva agregó a la semilla: se completan sin tocar los existentes
+        actual = await mongo.db.config.find_one({"_id": "general"}) or {}
+        faltan = {k: v for k, v in config.items() if k not in actual}
+        if faltan:
+            await mongo.db.config.update_one(
+                {"_id": "general"}, {"$set": faltan, "$inc": {"version": 1}}
+            )
+        print(
+            "config/general: ya existía;",
+            f"se agregó {sorted(faltan)}" if faltan else "sin cambios",
+        )
 
 
 async def superadmin(mongo: Mongo, args: argparse.Namespace) -> None:

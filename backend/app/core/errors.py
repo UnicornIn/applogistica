@@ -10,6 +10,7 @@ from enum import StrEnum
 from typing import Any
 
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -78,7 +79,11 @@ def _respuesta(
     return JSONResponse(
         status_code=estado_http or ESTADO_HTTP[codigo],
         content={
-            "error": {"codigo": codigo.value, "mensaje": mensaje, "datos": numeros(datos or {})}
+            "error": {
+                "codigo": codigo.value,
+                "mensaje": mensaje,
+                "datos": jsonable_encoder(numeros(datos or {})),
+            }
         },
     )
 

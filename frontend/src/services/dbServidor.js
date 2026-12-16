@@ -5,7 +5,8 @@
      pantallas suscritas, y enseguida después de cada escritura propia. El tiempo
      real por WebSocket llega en la fase 5.
    - Inventario (saldos, disponible y los últimos movimientos) llega de /inventario
-     y se escribe con services/inventario.js. Pedidos, traslados, devoluciones y
+     y se escribe con services/inventario.js. Las listas de precio llegan en el
+     snapshot y se escriben con services/precios.js. Pedidos, traslados, devoluciones y
      producción todavía no tienen endpoints: se entregan vacías y escribir en ellas
      avisa con un error claro.
    - Aquí se traduce la forma de los datos entre la pantalla y el servidor, para no
@@ -15,6 +16,8 @@ import { pedir, nuevaClave } from './api.js';
 const SERVIDAS = ['config', 'productos', 'insumos', 'clientes', 'usuarios'];
 // De solo lectura: se escriben con los endpoints de /inventario (services/inventario.js)
 const INVENTARIO = ['saldos', 'disponible', 'movimientos'];
+// De solo lectura: llegan en el snapshot y se escriben con services/precios.js
+const PRECIOS = ['listasPrecio'];
 const ULTIMOS_MOVIMIENTOS = 500;
 const REFRESCO_MS = 30000;
 const META = ['id', 'version', 'creadoEn', 'actualizadoEn', 'creado'];
@@ -52,8 +55,6 @@ function aServidor(c, d, actual){
     o[k] = v === '' ? null : v; // vacío en un formulario = sin dato
   }
   if(c === 'clientes'){
-    if(actual && d.precios && JSON.stringify(d.precios) !== JSON.stringify(actual.precios || {}))
-      throw Object.assign(new Error('Los precios por cliente se administran con listas de precio, que llegan en la fase 2.'), { code: 'no_disponible' });
     if('descuento' in o){ o.descuentoPct = o.descuento ?? 0; delete o.descuento; }
   }
   if(c === 'usuarios'){
@@ -94,8 +95,10 @@ export async function refrescarInventario(){
 
 async function cargarTodo(){
   const [s] = await Promise.all([pedir('GET', '/snapshot'), refrescarInventario()]);
-  for(const c of SERVIDAS) guardar(c, s[c] || []);
+  for(const c of [...SERVIDAS, ...PRECIOS]) guardar(c, s[c] || []);
 }
+/* Tras escribir por un endpoint de negocio (precios), para que las pantallas lo vean ya. */
+export const refrescarMaestros = () => { carga = cargarTodo(); return carga; };
 const asegurarCarga = () => (carga ||= cargarTodo().catch(e => { carga = null; throw e; }));
 
 async function recargar(c){
@@ -122,7 +125,7 @@ export const db = {
     onSnapshot(ok){
       (subs[c] ||= new Set()).add(ok);
       vigilar();
-      if(!SERVIDAS.includes(c) && !INVENTARIO.includes(c)) queueMicrotask(() => ok({ docs: [] }));
+      if(![...SERVIDAS, ...INVENTARIO, ...PRECIOS].includes(c)) queueMicrotask(() => ok({ docs: [] }));
       else asegurarCarga().then(() => ok(snap(c)), e => { console.error(e); ok({ docs: [] }); });
       return () => { subs[c].delete(ok); vigilar(); };
     },

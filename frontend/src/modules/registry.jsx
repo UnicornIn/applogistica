@@ -16,6 +16,7 @@ import Catalogo from './catalogo/Catalogo.jsx';
 import TiendaWeb from './shopify/TiendaWeb.jsx';
 import Usuarios from './usuarios/Usuarios.jsx';
 import Configuracion from './config/Configuracion.jsx';
+import Listas from './precios/Listas.jsx';
 
 /* Cada vista del original → un módulo. Las que faltan se portan una por una y se registran aquí. */
 const Pendiente = () => <><Head t={S.view} /><div className="note bk">Este módulo todavía no está portado a React.</div></>;
@@ -34,6 +35,7 @@ const MODULES = {
   clientes: Clientes,
   cliente: Cliente,
   catalogo: Catalogo,
+  listas: Listas,
   shopify: TiendaWeb,
   usuarios: Usuarios,
   config: Configuracion,

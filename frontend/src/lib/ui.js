@@ -1,4 +1,5 @@
 import { S, bump } from './store.js';
+import { money, fd } from './format.js';
 export const closeModal = () => { S.modal = null; bump(); };
 export const openModal = (title, body, opts = {}) => { S.modal = { title, body, wide: !!opts.wide }; bump(); };
 export function toast(msg, bad){
@@ -12,6 +13,17 @@ export function errMsg(e){
     const det = e.datos?.errores?.[0];
     if(det) return `${e.message}: ${det.campo} — ${det.mensaje}`;
     if(e.datos?.ids) return `${e.message}: ${e.datos.ids.join(', ')}`;
+  }
+  const d = e?.datos || {};
+  switch(e?.code){
+    case 'vigencia_solapada': return `${e.message}${d.listaId ? ` (lista ${d.listaId}, desde ${fd(Date.parse(d.desde))}${d.hasta ? ' hasta ' + fd(Date.parse(d.hasta)) : ', sin fin'})` : ''}.`;
+    case 'conflicto_version': return 'Otra persona cambió este registro mientras lo editabas. Recarga y vuelve a intentarlo.';
+    case 'stock_insuficiente': return `No hay suficiente ${d.sku || ''}: pediste ${d.pedido ?? '?'} y hay ${d.disponible ?? 0} disponibles.`;
+    case 'pedido_minimo': return `El pedido no alcanza el mínimo de ${money(d.minimo, d.moneda)}: faltan ${money(d.faltante, d.moneda)} (sin IVA).`;
+    case 'precio_desactualizado': return `El precio de ${d.sku || 'un producto'} cambió a ${money(d.precioVigente, d.moneda)}. Revisa el pedido y confirma.`;
+    case 'negativo_no_permitido': return e.message;
+    case 'demasiados_intentos': return e.message;
+    default:
   }
   return e?.message || 'No se pudo guardar. Intenta de nuevo.';
 }

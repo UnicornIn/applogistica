@@ -24,7 +24,7 @@
     "restringeClientes": false, "restringeBodegas": false,
     "permisos": ["inicio.ver", "pedidos.ver", "clientes.ver", "catalogo.ver", "devoluciones.ver",
                  "devoluciones.nota_credito", "facturas.ver", "facturas.crear", "facturas.anular",
-                 "abonos.ver", "abonos.confirmar", "kardex.ver"]
+                 "abonos.ver", "abonos.confirmar", "kardex.ver", "precios.ver"]
   },
   {
     "_id": "planta", "nombre": "Planta", "esSistema": true,

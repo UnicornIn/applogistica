@@ -18,7 +18,7 @@ export const NAV = {
     ['Operación',[['inicio','Inicio'],['pedidos','Pedidos'],['inventario','Inventario'],['kardex','Kardex'],['traslados','Traslados'],['devoluciones','Devoluciones']]],
     ['Producción',[['plan','Plan de producción'],['produccion','Órdenes de producción'],['calidad','Liberación de lotes']]],
     ['Facturación',[['facturacion','Por facturar']]],
-    ['Maestros',[['clientes','Clientes'],['catalogo','Catálogo'],['shopify','Tienda web']]],
+    ['Maestros',[['clientes','Clientes'],['catalogo','Catálogo'],['listas','Listas de precio'],['shopify','Tienda web']]],
     ['Sistema',[['usuarios','Usuarios'],['config','Configuración']]]
   ],
   distribuidor:[[null,[['nuevo','Nuevo pedido'],['pedidos','Mis pedidos'],['devoluciones','Devoluciones']]]],
