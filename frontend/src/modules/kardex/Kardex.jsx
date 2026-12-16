@@ -6,6 +6,7 @@ import { N, num, fdt } from '../../lib/format.js';
 import { go, openPedido } from '../../lib/ui.js';
 import { Head, Table, Empty, Uname } from '../../components/ui.jsx';
 import DateBar from '../../components/DateBar.jsx';
+import useKardex from '../../hooks/useKardex.js';
 import { openTras } from '../traslados/TrasladoDetalle.jsx';
 
 const MAX = 400;
@@ -29,24 +30,33 @@ export default function Kardex({ c }){
   const fixed = c.rol === 'bodega' ? c.bodegaId : c.rol === 'planta' ? cfg().bodegaPlanta : null;
   const b = fixed || (bod(S.kx.b) ? S.kx.b : bodegas()[0]?.id);
   const B = bod(b);
-  if(!B) return <><Head t="Kardex" /><Empty>Configura las bodegas primero.</Empty></>;
-
-  const clase = B.tieneInsumos ? (S.kx.clase || 'pt') : 'pt';
+  // Con servidor el kardex se calcula allá: el libro completo no viaja al navegador (§3.3)
+  const clase = B?.tieneInsumos ? (S.kx.clase || 'pt') : 'pt';
   const items = clase === 'in' ? [...L('insumos')].sort((a, z) => (a.nombre || '').localeCompare(z.nombre || '')) : activos();
   const item = items.some(i => i.id === S.kx.item) ? S.kx.item : '';
+  const [desde, hasta] = rango();
+  const srv = useKardex(B ? b : null, clase, item, desde, hasta, L('movimientos'));
+  if(!B) return <><Head t="Kardex" /><Empty>Configura las bodegas primero.</Empty></>;
 
-  const [desde] = rango();
-  const movs = L('movimientos').filter(m => m.bodega === b).sort((a, z) => a.fecha - z.fecha);
-  let saldo = 0, ent = 0, sal = 0; const rows = [];
-  for(const m of movs) for(const l of m.lineas || []){
-    if(l.clase !== clase || (item && l.item !== item)) continue;
-    const q = N(l.cant);
-    if(m.fecha < desde){ saldo += q; continue; }
-    if(!inR(m.fecha)) continue;
-    saldo += q; if(q > 0) ent += q; else sal += -q;
-    rows.push({ m, l, q, saldo });
+  let saldo = 0, ent = 0, sal = 0, inicial = 0; let rows = [];
+  if(srv){
+    rows = (srv.filas || []).map(f => ({
+      m: { tipo: f.tipo, fecha: new Date(f.fecha).getTime(), ref: f.ref, nota: f.nota, usuario: f.usuarioId },
+      l: { clase, item: f.item, lote: f.lote }, q: N(f.cant), saldo: N(f.saldo),
+    }));
+    ({ saldoInicial: inicial = 0, entradas: ent = 0, salidas: sal = 0, saldoFinal: saldo = 0 } = srv);
+  } else {
+    const movs = L('movimientos').filter(m => m.bodega === b).sort((a, z) => a.fecha - z.fecha);
+    for(const m of movs) for(const l of m.lineas || []){
+      if(l.clase !== clase || (item && l.item !== item)) continue;
+      const q = N(l.cant);
+      if(m.fecha < desde){ saldo += q; continue; }
+      if(!inR(m.fecha)) continue;
+      saldo += q; if(q > 0) ent += q; else sal += -q;
+      rows.push({ m, l, q, saldo });
+    }
+    inicial = rows.length ? rows[0].saldo - rows[0].q : saldo;
   }
-  const inicial = rows.length ? rows[0].saldo - rows[0].q : saldo;
   const show = rows.slice().reverse().slice(0, MAX);
 
   return (<>
@@ -64,7 +74,8 @@ export default function Kardex({ c }){
       <div><span>Entradas en el periodo</span><b>{num(ent)}</b></div><div><span>Salidas en el periodo</span><b>{num(sal)}</b></div>
       {item && <><div><span>Saldo inicial</span><b>{num(inicial)}</b></div><div><span>Saldo final</span><b>{num(saldo)}</b></div></>}
     </div>
-    {!rows.length ? <Empty>No hay movimientos con estos filtros.</Empty> : (<>
+    {srv?.error && <div className="err">{srv.error}</div>}
+    {srv?.cargando && !rows.length ? <Empty>Cargando el kardex…</Empty> : !rows.length ? <Empty>No hay movimientos con estos filtros.</Empty> : (<>
       <Table heads={['Fecha', 'Movimiento', ...(item ? [] : ['Producto']), 'Referencia', 'Lote', ['Entrada', 'r'], ['Salida', 'r'], ...(item ? [['Saldo', 'r']] : []), 'Usuario']}
         rows={show.map(({ m, l, q, saldo }, i) => (
           <tr key={i}>
@@ -76,7 +87,7 @@ export default function Kardex({ c }){
             {item && <td className="r"><b>{num(saldo)}</b></td>}
             <td><Uname id={m.usuario} /></td>
           </tr>))} />
-      {rows.length > MAX && <p className="sub">Se muestran los 400 movimientos más recientes. Acota las fechas para ver el resto.</p>}
+      {(rows.length > MAX || srv?.truncado) && <p className="sub">Se muestran los movimientos más recientes. Acota las fechas para ver el resto.</p>}
     </>)}
   </>);
 }

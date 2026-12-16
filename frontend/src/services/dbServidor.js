@@ -4,13 +4,18 @@
    - Los maestros llegan de GET /snapshot y se refrescan cada 30 s mientras haya
      pantallas suscritas, y enseguida después de cada escritura propia. El tiempo
      real por WebSocket llega en la fase 5.
-   - Las colecciones de operación (pedidos, movimientos, traslados…) todavía no
-     tienen endpoints: se entregan vacías y escribir en ellas avisa con un error claro.
+   - Inventario (saldos, disponible y los últimos movimientos) llega de /inventario
+     y se escribe con services/inventario.js. Pedidos, traslados, devoluciones y
+     producción todavía no tienen endpoints: se entregan vacías y escribir en ellas
+     avisa con un error claro.
    - Aquí se traduce la forma de los datos entre la pantalla y el servidor, para no
      tocar las pantallas hasta que se rehagan sus formularios (§3.5). */
 import { pedir, nuevaClave } from './api.js';
 
 const SERVIDAS = ['config', 'productos', 'insumos', 'clientes', 'usuarios'];
+// De solo lectura: se escriben con los endpoints de /inventario (services/inventario.js)
+const INVENTARIO = ['saldos', 'disponible', 'movimientos'];
+const ULTIMOS_MOVIMIENTOS = 500;
 const REFRESCO_MS = 30000;
 const META = ['id', 'version', 'creadoEn', 'actualizadoEn', 'creado'];
 const DEL_SERVIDOR = { clientes: ['precios', 'identificadoresExternos', 'idLegado'], productos: ['identificadoresExternos', 'legado'], usuarios: ['esSuperadmin', 'ultimoAcceso', 'idLegado'] };
@@ -24,7 +29,12 @@ const noDisponible = c => Object.assign(
 
 /* ── traducción servidor ⇄ pantalla ───────────────────────────────────── */
 
+const ms = f => (f ? new Date(f).getTime() : 0);
+
 function aPantalla(c, d){
+  if(c === 'saldos') return { ...d, bodega: d.bodegaId, desde: ms(d.desde) || Infinity };
+  if(c === 'disponible') return { ...d, bodega: d.bodegaId };
+  if(c === 'movimientos') return { ...d, bodega: d.bodegaId, fecha: ms(d.fecha), usuario: d.usuarioId };
   if(c === 'clientes') return { ...d, descuento: d.descuentoPct ?? 0 };
   if(c === 'usuarios') return {
     ...d,
@@ -70,8 +80,20 @@ const snap = c => ({ docs: [...(cache[c]?.values() || [])].map(d => ({ id: d.id,
 const emitir = c => (subs[c] || []).forEach(f => f(snap(c)));
 const guardar = (c, docs) => { cache[c] = new Map(docs.map(d => [d.id, aPantalla(c, d)])); emitir(c); };
 
+/* Lo que el usuario no tiene permiso de ver llega vacío, no como error. */
+const siPuede = p => p.then(r => r.items, e => { if(e.status === 403) return []; throw e; });
+
+export async function refrescarInventario(){
+  const [saldos, disponible, movimientos] = await Promise.all([
+    siPuede(pedir('GET', '/inventario/saldos')),
+    siPuede(pedir('GET', '/inventario/disponible')),
+    siPuede(pedir('GET', `/inventario/movimientos?limite=${ULTIMOS_MOVIMIENTOS}`)),
+  ]);
+  guardar('saldos', saldos); guardar('disponible', disponible); guardar('movimientos', movimientos);
+}
+
 async function cargarTodo(){
-  const s = await pedir('GET', '/snapshot');
+  const [s] = await Promise.all([pedir('GET', '/snapshot'), refrescarInventario()]);
   for(const c of SERVIDAS) guardar(c, s[c] || []);
 }
 const asegurarCarga = () => (carga ||= cargarTodo().catch(e => { carga = null; throw e; }));
@@ -100,7 +122,7 @@ export const db = {
     onSnapshot(ok){
       (subs[c] ||= new Set()).add(ok);
       vigilar();
-      if(!SERVIDAS.includes(c)) queueMicrotask(() => ok({ docs: [] }));
+      if(!SERVIDAS.includes(c) && !INVENTARIO.includes(c)) queueMicrotask(() => ok({ docs: [] }));
       else asegurarCarga().then(() => ok(snap(c)), e => { console.error(e); ok({ docs: [] }); });
       return () => { subs[c].delete(ok); vigilar(); };
     },

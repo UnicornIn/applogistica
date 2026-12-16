@@ -1,4 +1,5 @@
-export const COLS = ['config','productos','insumos','clientes','usuarios','solicitudes','pedidos','movimientos','traslados','devoluciones','producciones'];
+// saldos y disponible solo llegan con servidor; en modo demostración quedan vacías
+export const COLS = ['config','productos','insumos','clientes','usuarios','solicitudes','pedidos','movimientos','traslados','devoluciones','producciones','saldos','disponible'];
 export const ICON = {inicio:'🏠',pedidos:'🧾',pedido:'🧾',nuevo:'🛒',inventario:'📦',kardex:'📒',traslados:'🚚',devoluciones:'↩️',preparar:'📋',plan:'📈',produccion:'🏭',calidad:'✅',facturacion:'💵',clientes:'👥',cliente:'👤',catalogo:'🧴',shopify:'🛍️',usuarios:'🔑',config:'⚙️'};
 export const ROLES = {admin:'Super admin',distribuidor:'Distribuidor',bodega:'Bodega',planta:'Planta',calidad:'Calidad',facturacion:'Facturación'};
 export const EST = {recibido:'Recibido',asignado:'Recibido',preparacion:'En preparación',despachado:'Despachado',facturado:'Facturado',cancelado:'Cancelado'};

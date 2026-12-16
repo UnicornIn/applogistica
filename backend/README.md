@@ -79,4 +79,23 @@ Reglas:
 
 ### Procesos
 
-Hoy hay un proceso: la API. El **worker** (correos, reconciliación nocturna de inventario, cola de salida) se agrega en la Fase 1 como un segundo punto de entrada sobre este mismo paquete, para reutilizar los servicios sin duplicarlos.
+Dos procesos sobre el mismo paquete, para reutilizar los servicios sin duplicarlos:
+
+```powershell
+uv run uvicorn app.main:app          # API
+uv run python -m app.worker          # tareas programadas; un solo worker por entorno
+uv run python -m app.worker conciliar   # conciliación de inventario una vez, a mano
+```
+
+La **conciliación** corre cada noche (`WORKER_HORA_CONCILIACION_UTC`, por defecto 7 UTC = 2 a. m. en Colombia). Recalcula saldos y disponible desde el libro de movimientos y las reservas, guarda el resultado en `conciliaciones` y deja una advertencia en el registro si algo no cuadra. Nunca corrige sola: corregir es un ajuste con motivo.
+
+## Usuario de base de datos en Atlas
+
+`movimientos` es append-only y eso se hace cumplir con permisos, no solo en el código (§4.6). La aplicación se conecta con un usuario cuyo rol personalizado tiene, sobre la base `rizos_ops`:
+
+| Colección | Acciones |
+|---|---|
+| `movimientos` | `find`, `insert`, `createIndex`, `collMod` |
+| todas las demás | las de `readWrite` |
+
+En Atlas: *Database Access → Custom Roles*, una regla `readWrite` sobre la base y una regla sobre `rizos_ops.movimientos` con solo esas cuatro acciones. Como `readWrite` a nivel de base también cubriría `movimientos`, la regla de base se arma por colección (todas menos `movimientos`) o con un usuario de mantenimiento aparte para `python -m app.db esquema`. Una prueba (`test_movimientos_es_append_only_en_el_codigo`) falla si alguien escribe un `update` o `delete` sobre `movimientos` en la aplicación.

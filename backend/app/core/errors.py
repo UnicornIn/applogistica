@@ -14,6 +14,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.core.salida import numeros
+
 
 class CodigoError(StrEnum):
     INVALID_ARGUMENT = "invalid_argument"
@@ -75,7 +77,9 @@ def _respuesta(
 ) -> JSONResponse:
     return JSONResponse(
         status_code=estado_http or ESTADO_HTTP[codigo],
-        content={"error": {"codigo": codigo.value, "mensaje": mensaje, "datos": datos or {}}},
+        content={
+            "error": {"codigo": codigo.value, "mensaje": mensaje, "datos": numeros(datos or {})}
+        },
     )
 
 

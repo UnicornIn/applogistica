@@ -1,10 +1,15 @@
 import { S } from './store.js';
 import { db } from '../services/db.js';
+import { MODO_SERVIDOR } from '../services/api.js';
+import { registrarMovimiento } from '../services/inventario.js';
 import { N } from './format.js';
 import { ACTIVE } from './constants.js';
 import { L, cfg, bodegas, prod, activos } from './data.js';
 let _stk = {src:null, map:null};
+/* Saldos por bodega, clase, ítem y lote. Con servidor vienen ya calculados
+   (colección saldos); en modo demostración se suman desde el libro local. */
 export function stockMap(){
+  if(MODO_SERVIDOR) return stockMapServidor();
   const mv = L('movimientos');
   if(_stk.src === mv) return _stk.map;
   const m = new Map();
@@ -21,6 +26,13 @@ export function stockMap(){
   _stk = {src:mv, map:m};
   return m;
 }
+function stockMapServidor(){
+  const sd = L('saldos');
+  if(_stk.src === sd) return _stk.map;
+  const m = new Map(sd.map(e => [e.id, { bodega:e.bodega, clase:e.clase, item:e.item, lote:e.lote, desde:e.desde, cant:N(e.cant) }]));
+  _stk = {src:sd, map:m};
+  return m;
+}
 export function lotes(b, clase, item){
   const out = [];
   for(const e of stockMap().values()) if(e.bodega===b && e.clase===clase && e.item===item && Math.abs(e.cant)>1e-6) out.push(e);
@@ -28,6 +40,8 @@ export function lotes(b, clase, item){
 }
 export function stock(b, clase, item){ let s=0; for(const e of stockMap().values()) if(e.bodega===b && e.clase===clase && e.item===item) s+=e.cant; return s; }
 export function reservado(b, sku, exceptPedido){
+  // Con servidor la reserva es real y viene mantenida en `disponible` (§4.6)
+  if(MODO_SERVIDOR) return N(L('disponible').find(d => d.bodega===b && d.clase==='pt' && d.item===sku)?.reservado);
   let r=0;
   for(const p of L('pedidos')) if(ACTIVE.includes(p.estado) && p.bodega===b && p.id!==exceptPedido) for(const i of p.items||[]) if(i.sku===sku) r+=N(i.cant);
   for(const t of L('traslados')) if(t.estado==='pendiente' && t.origen===b) for(const i of t.items||[]) if(i.sku===sku) r+=N(i.cant);
@@ -46,6 +60,7 @@ export function pick(b, clase, item, qty){
 }
 export async function addMov(tipo, bodega, lineas, ref, nota){
   if(!lineas.length) return;
+  if(MODO_SERVIDOR) return registrarMovimiento(tipo, bodega, lineas, nota);
   await db.collection('movimientos').add({tipo, bodega, lineas, ref:ref||'', nota:nota||'', fecha:Date.now(), usuario:S.me?.id||''});
 }
 export function alertasStock(){

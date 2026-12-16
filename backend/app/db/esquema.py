@@ -365,7 +365,10 @@ COLECCIONES: list[Coleccion] = [
             tipo=en(E.TipoMovimiento),
             bodegaId=TXT,
             ref=TXT_O,
+            nota=TXT_O,
             usuarioId=TXT,
+            actuandoComo=TXT_O,
+            idempotencyKey=TXT_O,
             fecha=FECHA,
             lineas=lista(
                 obj(
@@ -381,6 +384,16 @@ COLECCIONES: list[Coleccion] = [
         [
             _i("lineas_item", [("lineas.item", ASCENDING)]),
             _i("bodega_fecha", [("bodegaId", ASCENDING), ("fecha", DESCENDING)]),
+            _i(
+                "bodega_item_fecha",
+                [("bodegaId", ASCENDING), ("lineas.item", ASCENDING), ("fecha", ASCENDING)],
+            ),
+            _i(
+                "idempotencia",
+                [("idempotencyKey", ASCENDING)],
+                unique=True,
+                partialFilterExpression={"idempotencyKey": {"$type": "string"}},
+            ),
         ],
     ),
     Coleccion(
@@ -397,8 +410,13 @@ COLECCIONES: list[Coleccion] = [
         ),
         [
             _i(
-                "bodega_item_desde",
-                [("bodegaId", ASCENDING), ("item", ASCENDING), ("desde", ASCENDING)],
+                "fifo",
+                [
+                    ("bodegaId", ASCENDING),
+                    ("clase", ASCENDING),
+                    ("item", ASCENDING),
+                    ("desde", ASCENDING),
+                ],
             )
         ],
     ),
@@ -431,6 +449,17 @@ COLECCIONES: list[Coleccion] = [
             liberadaEn=FECHA_O,
         ),
         [_i("ref_estado", [("refId", ASCENDING), ("estado", ASCENDING)])],
+    ),
+    Coleccion(
+        "conciliaciones",
+        obj(
+            ["fecha", "ok", "diferencias"],
+            fecha=FECHA,
+            ok=BOOL,
+            diferencias=lista(OBJ_LIBRE),
+            movimientosRevisados=ENTERO,
+        ),
+        [_i("fecha", [("fecha", DESCENDING)])],
     ),
     Coleccion("traslados", obj(["_id", "estado"], _id=TXT, estado=en(E.EstadoTraslado))),
     Coleccion("devoluciones", obj(["_id", "estado"], _id=TXT, estado=en(E.EstadoDevolucion))),
@@ -551,5 +580,15 @@ async def aplicar_esquema(db: AsyncDatabase[Any]) -> list[str]:
                 accion = "actualizada"
         if c.indices:
             await db[c.nombre].create_indexes(c.indices)
-        informe.append(f"{c.nombre}: {accion}, {len(c.indices)} índices")
+        # Estado deseado: un índice que ya no está declarado aquí se elimina
+        declarados = {i.document["name"] for i in c.indices} | {"_id_"}
+        sobrantes = [
+            i["name"]
+            async for i in await db[c.nombre].list_indexes()
+            if i["name"] not in declarados
+        ]
+        for nombre in sobrantes:
+            await db[c.nombre].drop_index(nombre)
+        retirados = f", {len(sobrantes)} retirados" if sobrantes else ""
+        informe.append(f"{c.nombre}: {accion}, {len(c.indices)} índices{retirados}")
     return informe

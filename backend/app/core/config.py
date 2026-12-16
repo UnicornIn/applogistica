@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     login_max_por_cuenta: int = 5
     login_max_por_ip: int = 30
 
+    # Hora UTC de la conciliación nocturna de inventario (7 UTC = 2 a. m. en Colombia)
+    worker_hora_conciliacion_utc: int = Field(default=7, ge=0, le=23)
+
     @model_validator(mode="after")
     def _secretos_reales_en_produccion(self) -> Self:
         if self.entorno == "produccion":

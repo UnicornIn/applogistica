@@ -8,6 +8,7 @@ las unitarias siguen corriendo.
 """
 
 import asyncio
+import json
 import os
 import secrets
 from collections.abc import Callable, Iterator
@@ -25,7 +26,7 @@ from pymongo.errors import PyMongoError
 from app.core.config import Settings
 from app.core.db import CODEC_OPTIONS, Mongo
 from app.core.security import hashear_clave
-from app.db.__main__ import semilla
+from app.db.__main__ import SEMILLA, semilla
 from app.db.esquema import aplicar_esquema
 from app.main import create_app
 
@@ -85,7 +86,12 @@ def db(base: Database[dict[str, Any]]) -> Iterator[Database[dict[str, Any]]]:
     for nombre in base.list_collection_names():
         if nombre not in {"config", "permisos", "roles"}:
             base[nombre].delete_many({})
-    base.config.update_one({"_id": "general"}, {"$set": {"ivaPctPorDefecto": Decimal("19")}})
+    base.roles.delete_many({"esSistema": {"$ne": True}})
+    # config vuelve exactamente a la semilla, por si una prueba la cambió
+    config = json.loads((SEMILLA / "config-general.json").read_text(encoding="utf-8"))
+    config = {k: v for k, v in config.items() if not k.startswith("_c")}
+    config["ivaPctPorDefecto"] = Decimal(config["ivaPctPorDefecto"])
+    base.config.replace_one({"_id": "general"}, {**config, "version": 1})
 
 
 @pytest.fixture

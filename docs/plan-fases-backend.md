@@ -70,21 +70,20 @@ Queda para después, a propósito: alta por invitación y recuperación de contr
 
 Módulo `app/modules/inventario/`:
 
-- [ ] Colecciones `movimientos` (append-only), `saldos` por lote, `disponible` por SKU materializado y `reservas`.
-- [ ] Usuario de base de la aplicación **sin `update` ni `delete` sobre `movimientos`**, configurado en Atlas.
-- [ ] Servicio con las operaciones que usarán las demás fases: `reservar`, `liberar_reserva`, `descontar_fifo`, `ingresar`, todas recibiendo la sesión de la transacción en curso.
-- [ ] `POST /inventario/carga-inicial` con lote `L-INICIAL` (se usa con el conteo físico).
-- [ ] `POST /inventario/ajuste` (conteo y manual, con motivo y auditoría) y `POST /inventario/entrada-insumos`.
-- [ ] Lecturas paginadas por cursor: stock por bodega, kardex por SKU, movimientos por fecha.
-- [ ] Negativos: producto terminado nunca (`negativo_no_permitido`); insumo permitido con aviso.
+- [x] Colecciones `movimientos` (append-only), `saldos` por lote, `disponible` por SKU materializado y `reservas`, con índices para FIFO y kardex.
+- [ ] Usuario de base de la aplicación **sin `update` ni `delete` sobre `movimientos`**, configurado en Atlas (instrucciones en `backend/README.md`). En el código ya lo vigila una prueba.
+- [x] Servicio con las operaciones que usarán las demás fases: `reservar` (atómica sobre `disponible`), `liberar`, `despachar_fifo` (lotes más antiguos primero, consume la reserva y libera la diferencia del despacho parcial), todas dentro de la transacción del llamador.
+- [x] `POST /inventario/carga-inicial` (lote `L-INICIAL` por defecto), `POST /inventario/ajuste` (conteo o manual, motivo obligatorio, auditado) y `POST /inventario/entrada-insumos` (solo bodegas con insumos). Idempotentes.
+- [x] Lecturas: `GET /inventario/disponible`, `/saldos`, `/movimientos` (cursor) y `/kardex` (saldo inicial y saldo corrido calculados en el servidor), todas con alcance de bodega.
+- [x] Negativos: producto terminado nunca, ni por lote ni por debajo de lo reservado (`negativo_no_permitido` con el dato); insumo permitido con aviso.
 
-Worker `app/worker/` (nuevo punto de entrada):
+Worker `app/worker/`:
 
-- [ ] Reconciliación nocturna de `disponible` y `saldos` contra la suma de `movimientos`, con aviso si hay diferencias.
+- [x] `python -m app.worker`: conciliación nocturna de `saldos`, `disponible` y `reservas` contra el libro, guardada en `conciliaciones`. `python -m app.worker conciliar` la corre una vez.
 
-**Frontend**: `frontend/src/lib/inventory.js` deja de recorrer el libro mayor y de escribir movimientos; lee stock y kardex del servidor.
+**Frontend**: [x] `lib/inventory.js` lee saldos y reservas del servidor y registra cargas, ajustes y entradas por sus endpoints; el kardex se pide calculado al servidor. En modo demostración todo sigue local.
 
-**Pruebas**: cada evento de inventario de §4.6 que no depende de pedidos, verificando `enStock`, `reservado` y `disponible`; intento de negativo en producto terminado; reconciliación en cero.
+**Pruebas**: [x] carga inicial, idempotencia, ajuste de conteo, negativo rechazado sin dejar nada a medias, ajuste que invadiría lo reservado, insumo negativo con aviso, alcance de bodega, reservar y cancelar, **dos pedidos por la última unidad**, despacho FIFO parcial, kardex, paginación, conciliación que detecta una escritura por fuera, y append-only en el código.
 
 **Hecho cuando**: se carga el inventario inicial, se ajusta, el kardex lo muestra y la reconciliación da cero diferencias.
 

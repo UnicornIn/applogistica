@@ -7,14 +7,13 @@ Equivalencias con la interfaz que el frontend ya usa (§3.1):
 
 import secrets
 from datetime import UTC, datetime
-from decimal import Decimal
 from typing import Any
 
 from pydantic import BaseModel, ValidationError
 from pymongo.asynchronous.client_session import AsyncClientSession
 from pymongo.errors import DuplicateKeyError
 
-from app.core import auditoria, idempotencia
+from app.core import auditoria, idempotencia, salida
 from app.core.contexto import Contexto
 from app.core.db import Mongo
 from app.core.errors import CodigoError, ErrorNegocio, sin_permiso
@@ -26,23 +25,9 @@ LIMITE_MAXIMO = 500
 LIMITE_SNAPSHOT = 5000
 
 
-def _numeros(valor: Any) -> Any:
-    """Decimal → número JSON. Los montos ya vienen redondeados a la escala de su
-    moneda, así que la conversión no pierde nada que se vaya a mostrar."""
-    if isinstance(valor, Decimal):
-        return int(valor) if valor == valor.to_integral_value() else float(valor)
-    if isinstance(valor, dict):
-        return {k: _numeros(v) for k, v in valor.items()}
-    if isinstance(valor, list):
-        return [_numeros(v) for v in valor]
-    return valor
-
-
 def a_salida(doc: Doc) -> Doc:
-    """`_id` → `id`, como lo consume el frontend. Nunca sale un hash de contraseña."""
-    salida = {"id": doc["_id"]}
-    salida.update({k: v for k, v in doc.items() if k not in {"_id", "passwordHash"}})
-    return dict(_numeros(salida))
+    """Nunca sale un hash de contraseña."""
+    return salida.documento(doc, ocultar=frozenset({"passwordHash"}))
 
 
 def _fijar_ruta(destino: Doc, ruta: str, valor: Any) -> None:
