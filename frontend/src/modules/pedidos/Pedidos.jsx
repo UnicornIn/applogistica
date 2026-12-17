@@ -11,7 +11,7 @@ import PedidosTable from './PedidosTable.jsx';
 const FILTROS = {
   activos:    ['En curso',    p => ACTIVE.includes(p.estado)],
   despachado: ['Despachados', p => p.estado === 'despachado'],
-  facturado:  ['Facturados',  p => p.estado === 'facturado'],
+  entregado:  ['Entregados',  p => p.estado === 'entregado' || p.estado === 'facturado'],
   cancelado:  ['Cancelados',  p => p.estado === 'cancelado'],
   todos:      ['Todos',       () => true]
 };
@@ -27,7 +27,7 @@ export default function Pedidos({ c }){
   const nuevo = (txt) => <button className="btn pk" onClick={() => go('nuevo')}>{txt}</button>;
 
   return (<>
-    <Head t={esDist ? 'Mis pedidos' : 'Pedidos'} sub={c.rol === 'admin' ? 'Cada pedido llega directo a la bodega asignada al cliente.' : ''} right={esDist ? nuevo('Nuevo pedido') : null} />
+    <Head t={esDist ? 'Mis pedidos' : 'Pedidos'} sub={c.rol === 'admin' ? 'Cada pedido llega directo a la bodega asignada al cliente.' : ''} right={esDist || c.rol === 'admin' ? nuevo('Nuevo pedido') : null} />
     <DateBar label="Fecha del pedido" />
     <div className="tabs" role="tablist">
       {Object.entries(FILTROS).map(([k, [t, fn]]) => (

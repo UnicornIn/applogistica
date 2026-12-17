@@ -6,6 +6,7 @@ import { db } from '../../services/db.js';
 import { N, num, fd, money, rid } from '../../lib/format.js';
 import { openModal, closeModal, toast, run } from '../../lib/ui.js';
 import { Table } from '../../components/ui.jsx';
+import { SALIO } from '../../lib/constants.js';
 
 const MOTIVOS = ['Producto dañado', 'Sin rotación', 'Error en el pedido', 'Otro'];
 
@@ -42,7 +43,7 @@ function Form({ peds }){
 }
 export function openDevNueva(){
   const c = ctx();
-  const peds = L('pedidos').filter(p => p.clienteId === c.clienteId && ['despachado', 'facturado'].includes(p.estado)).sort((a, b) => (b.fechas?.despachado || 0) - (a.fechas?.despachado || 0));
+  const peds = L('pedidos').filter(p => p.clienteId === c.clienteId && SALIO.includes(p.estado)).sort((a, b) => (b.fechas?.despachado || 0) - (a.fechas?.despachado || 0));
   if(!peds.length){ toast('Solo puedes devolver producto de pedidos ya despachados.', true); return; }
   openModal('Solicitar devolución', <Form peds={peds} />);
 }

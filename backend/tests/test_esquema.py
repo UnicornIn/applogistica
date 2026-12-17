@@ -1,5 +1,6 @@
 """Los validadores de Mongo rechazan lo que la plataforma anterior dejó pasar."""
 
+import asyncio
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
@@ -7,6 +8,10 @@ from typing import Any
 import pytest
 from pymongo.database import Database
 from pymongo.errors import DuplicateKeyError, WriteError
+
+from app.core.config import Settings
+from app.core.db import Mongo
+from app.db.esquema import aplicar_esquema
 
 Db = Database[dict[str, Any]]
 
@@ -61,3 +66,21 @@ def test_semilla_dejo_config_y_roles(db: Db) -> None:
     assert config is not None
     assert config["monedas"]["USD"]["escala"] == 2
     assert {r["_id"] for r in db.roles.find()} >= {"admin", "distribuidor", "bodega"}
+
+
+def test_esquema_rehace_un_indice_que_cambio(db: Db, settings: Settings) -> None:
+    db.pedidos.drop_index("creadoEn")
+    db.pedidos.create_index([("creadoEn", -1)], name="creadoEn")  # definición vieja
+
+    async def _aplicar() -> list[str]:
+        mongo = Mongo(settings)
+        try:
+            return await aplicar_esquema(mongo.db)
+        finally:
+            await mongo.cerrar()
+
+    informe = asyncio.run(_aplicar())
+    assert any(r.startswith("pedidos:") and "rehechos" in r for r in informe)
+    indice = db.pedidos.index_information()["creadoEn"]
+    assert indice["key"] == [("creadoEn", -1), ("_id", -1)]
+    assert not any("rehechos" in r for r in asyncio.run(_aplicar()))

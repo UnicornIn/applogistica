@@ -12,6 +12,7 @@ Reglas de §2:
   se propaga solo.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any
@@ -359,11 +360,24 @@ COLECCIONES: list[Coleccion] = [
                     ivaPct=DEC,
                     ivaUnitario=DEC,
                     subtotalLinea=DEC,
+                    nombreSnapshot=TXT_O,
                     listaPrecioId=TXT_O,
                     origenPrecio=en(E.OrigenPrecio, nulo=True),
                 ),
                 minimo=1,
             ),
+            # Por SKU, lo que pidió el cliente cuando el despacho fue parcial (§5.6)
+            cantidadSolicitada=OBJ_LIBRE,
+            nota=TXT_O,
+            direccionEntrega=TXT_O,
+            motivoCancelacion=TXT_O,
+            notaDespacho=TXT_O,
+            creadoPor=TXT,
+            actuandoComo=TXT_O,
+            idempotencyKey=TXT_O,
+            idLegado=TXT_O,
+            legado=OBJ_LIBRE,
+            version=ENTERO,
             despacho=lista(
                 obj(
                     ["clase", "sku", "lote", "cant"],
@@ -379,7 +393,13 @@ COLECCIONES: list[Coleccion] = [
         [
             _i("cliente_estado", [("clienteId", ASCENDING), ("estado", ASCENDING)]),
             _i("bodega_estado", [("bodegaId", ASCENDING), ("estado", ASCENDING)]),
-            _i("creadoEn", [("creadoEn", DESCENDING)]),
+            _i("creadoEn", [("creadoEn", DESCENDING), ("_id", DESCENDING)]),
+            _i(
+                "idempotencia",
+                [("idempotencyKey", ASCENDING)],
+                unique=True,
+                partialFilterExpression={"idempotencyKey": {"$type": "string"}},
+            ),
         ],
     ),
     Coleccion(
@@ -573,13 +593,26 @@ COLECCIONES: list[Coleccion] = [
             destinatario=TXT,
             asunto=TXT,
             estado=en(E.EstadoCorreo),
+            entidadTipo=TXT_O,
+            entidadId=TXT_O,
+            datos=OBJ_LIBRE,
             creadoEn=FECHA,
+            enviadoEn=FECHA_O,
         ),
         [_i("entidad", [("entidadTipo", ASCENDING), ("entidadId", ASCENDING)])],
     ),
 ]
 
 POR_NOMBRE: dict[str, Coleccion] = {c.nombre: c for c in COLECCIONES}
+
+
+_OPCIONES_INDICE = ("unique", "partialFilterExpression", "expireAfterSeconds")
+
+
+def _mismo_indice(existente: Mapping[str, Any], declarado: Mapping[str, Any]) -> bool:
+    if list(existente["key"].items()) != list(declarado["key"].items()):
+        return False
+    return all(existente.get(k) == declarado.get(k) for k in _OPCIONES_INDICE)
 
 
 async def aplicar_esquema(db: AsyncDatabase[Any]) -> list[str]:
@@ -602,17 +635,19 @@ async def aplicar_esquema(db: AsyncDatabase[Any]) -> list[str]:
             except CollectionInvalid:
                 await db.command({"collMod": c.nombre, **opciones})
                 accion = "actualizada"
-        if c.indices:
-            await db[c.nombre].create_indexes(c.indices)
-        # Estado deseado: un índice que ya no está declarado aquí se elimina
-        declarados = {i.document["name"] for i in c.indices} | {"_id_"}
+        # Estado deseado: un índice que ya no está declarado, o cuya definición
+        # cambió con el mismo nombre, se elimina antes de crear los declarados
+        declarados = {i.document["name"]: i.document for i in c.indices}
         sobrantes = [
             i["name"]
             async for i in await db[c.nombre].list_indexes()
-            if i["name"] not in declarados
+            if i["name"] != "_id_"
+            and (i["name"] not in declarados or not _mismo_indice(i, declarados[i["name"]]))
         ]
         for nombre in sobrantes:
             await db[c.nombre].drop_index(nombre)
-        retirados = f", {len(sobrantes)} retirados" if sobrantes else ""
+        if c.indices:
+            await db[c.nombre].create_indexes(c.indices)
+        retirados = f", {len(sobrantes)} retirados o rehechos" if sobrantes else ""
         informe.append(f"{c.nombre}: {accion}, {len(c.indices)} índices{retirados}")
     return informe

@@ -17,6 +17,9 @@ import TiendaWeb from './shopify/TiendaWeb.jsx';
 import Usuarios from './usuarios/Usuarios.jsx';
 import Configuracion from './config/Configuracion.jsx';
 import Listas from './precios/Listas.jsx';
+import Nuevo from './pedidos/Nuevo.jsx';
+import Pedido from './pedidos/Pedido.jsx';
+import Preparar from './pedidos/Preparar.jsx';
 
 /* Cada vista del original → un módulo. Las que faltan se portan una por una y se registran aquí. */
 const Pendiente = () => <><Head t={S.view} /><div className="note bk">Este módulo todavía no está portado a React.</div></>;
@@ -24,6 +27,9 @@ const Pendiente = () => <><Head t={S.view} /><div className="note bk">Este módu
 const MODULES = {
   inicio: Inicio,
   pedidos: Pedidos,
+  nuevo: Nuevo,
+  pedido: Pedido,
+  preparar: Preparar,
   inventario: Inventario,
   traslados: Traslados,
   kardex: Kardex,

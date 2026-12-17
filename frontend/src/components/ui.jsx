@@ -14,5 +14,5 @@ export const Pipe = ({ estado, flow = FLOW, big }) => {
   const i = estado === 'cancelado' || estado === 'rechazada' ? -1 : flow.indexOf(estado === 'asignado' ? 'recibido' : estado);
   return <div className={'pipe ' + (big ? 'big' : '')}>{flow.map((_, k) => <span key={k} className={k < i ? 'on' : k === i ? 'cur' : ''} />)}</div>;
 };
-export const EstChip = ({ e }) => <span className={'chip ' + (e === 'facturado' ? 'pk' : e === 'cancelado' ? 'ol' : (e === 'recibido' || e === 'asignado') ? 'bk' : '')}>{EST[e] || e}</span>;
+export const EstChip = ({ e }) => <span className={'chip ' + (e === 'facturado' || e === 'entregado' ? 'pk' : e === 'cancelado' ? 'ol' : (e === 'recibido' || e === 'asignado') ? 'bk' : '')}>{EST[e] || e}</span>;
 export const Uname = ({ id, fb = 'Usuario' }) => id ? <span>{profiles([id])[id]?.name || fb}</span> : '—';

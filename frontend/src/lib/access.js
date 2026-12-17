@@ -1,6 +1,6 @@
 import { S } from './store.js';
 import { L } from './data.js';
-import { ACTIVE } from './constants.js';
+import { ACTIVE, porFacturar } from './constants.js';
 export function access(){
   if(S.isOwner) return {rol:'admin'};
   const u = L('usuarios').find(x => x.id===S.me?.id);
@@ -15,7 +15,7 @@ export const isRealAdmin = c => c.rol==='admin' && !c.preview;
 
 export const NAV = {
   admin:[
-    ['Operación',[['inicio','Inicio'],['pedidos','Pedidos'],['inventario','Inventario'],['kardex','Kardex'],['traslados','Traslados'],['devoluciones','Devoluciones']]],
+    ['Operación',[['inicio','Inicio'],['pedidos','Pedidos'],['nuevo','Nuevo pedido'],['preparar','Por despachar'],['inventario','Inventario'],['kardex','Kardex'],['traslados','Traslados'],['devoluciones','Devoluciones']]],
     ['Producción',[['plan','Plan de producción'],['produccion','Órdenes de producción'],['calidad','Liberación de lotes']]],
     ['Facturación',[['facturacion','Por facturar']]],
     ['Maestros',[['clientes','Clientes'],['catalogo','Catálogo'],['listas','Listas de precio'],['shopify','Tienda web']]],
@@ -34,7 +34,7 @@ export function badge(v, c){
   const P = L('pedidos'), D = L('devoluciones');
   switch(v){
     case 'pedidos': return c.rol==='admin' ? P.filter(p=>p.estado==='recibido'||p.estado==='asignado').length : 0;
-    case 'facturacion': return P.filter(p=>p.estado==='despachado').length + D.filter(d=>d.estado==='recibida').length;
+    case 'facturacion': return P.filter(porFacturar).length + D.filter(d=>d.estado==='recibida').length;
     case 'calidad': return L('producciones').filter(o=>o.estado==='por_liberar').length;
     case 'devoluciones': return c.rol==='admin' ? D.filter(d=>d.estado==='solicitada').length
                          : c.rol==='bodega' ? D.filter(d=>d.estado==='aprobada'&&d.bodega===c.bodegaId).length

@@ -4,13 +4,14 @@ import { L, bodegas, bod, bodName } from '../../lib/data.js';
 import { alertasStock } from '../../lib/inventory.js';
 import { num } from '../../lib/format.js';
 import { go } from '../../lib/ui.js';
+import { porFacturar } from '../../lib/constants.js';
 
 export default function Inicio({ c }){
   const P = L('pedidos'), D = L('devoluciones');
   const st = [
     ['pedidos', 'Pedidos nuevos', P.filter(p => p.estado === 'recibido' || p.estado === 'asignado').length],
     ['pedidos', 'En preparación', P.filter(p => p.estado === 'preparacion').length],
-    ['facturacion', 'Despachados por facturar', P.filter(p => p.estado === 'despachado').length],
+    ['facturacion', 'Despachados por facturar', P.filter(porFacturar).length],
     ['calidad', 'Lotes por liberar', L('producciones').filter(o => o.estado === 'por_liberar').length],
     ['devoluciones', 'Devoluciones por aprobar', D.filter(d => d.estado === 'solicitada').length],
     ['facturacion', 'Notas crédito por emitir', D.filter(d => d.estado === 'recibida').length]

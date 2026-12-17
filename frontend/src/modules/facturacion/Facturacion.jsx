@@ -6,6 +6,7 @@ import { openPedido } from '../../lib/ui.js';
 import { Head, Table, Empty } from '../../components/ui.jsx';
 import DateBar from '../../components/DateBar.jsx';
 import { openDev } from '../devoluciones/DevolucionDetalle.jsx';
+import { porFacturar, facturado } from '../../lib/constants.js';
 
 const Fila = ({ onOpen, children }) => (
   <tr className="click" tabIndex={0} onClick={onOpen} onKeyDown={e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); onOpen(); } }}>{children}</tr>
@@ -27,8 +28,8 @@ function NotasCredito({ D }){
 }
 
 function Facturas({ P }){
-  const cola = P.filter(p => p.estado === 'despachado').sort((a, b) => (a.fechas?.despachado || 0) - (b.fechas?.despachado || 0));
-  const hist = P.filter(p => p.estado === 'facturado' && inR(p.factura?.fecha || p.fechas?.facturado)).sort((a, b) => (b.fechas?.facturado || 0) - (a.fechas?.facturado || 0));
+  const cola = P.filter(porFacturar).sort((a, b) => (a.fechas?.despachado || 0) - (b.fechas?.despachado || 0));
+  const hist = P.filter(p => facturado(p) && inR(p.factura?.fecha || p.fechas?.facturado)).sort((a, b) => (b.fechas?.facturado || 0) - (a.fechas?.facturado || 0));
   const tot = hist.reduce((s, p) => s + N(p.total), 0);
   return (<>
     {cola.length ? <Table heads={['Pedido', 'Cliente', 'NIT', 'Despachado', ['Total', 'r'], 'Bodega']}
@@ -46,7 +47,7 @@ function Facturas({ P }){
 
 export default function Facturacion(){
   const P = L('pedidos'), D = L('devoluciones'), t = S.facTab, mail = cfg().correoFacturacion;
-  const nP = P.filter(p => p.estado === 'despachado').length, nD = D.filter(d => d.estado === 'recibida').length;
+  const nP = P.filter(porFacturar).length, nD = D.filter(d => d.estado === 'recibida').length;
   const tab = (k, txt, n) => <button role="tab" className={t === k ? 'on' : ''} aria-selected={t === k} onClick={() => { S.facTab = k; bump(); }}>{txt} <span className="sub">{n}</span></button>;
   return (<>
     <Head t="Por facturar" sub={`Pedidos despachados que esperan factura y devoluciones recibidas que esperan nota crédito en Siigo.${mail ? ` Los avisos por correo van a ${mail}.` : ''}`} />

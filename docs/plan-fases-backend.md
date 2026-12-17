@@ -28,7 +28,7 @@ Fase 0  Cimientos ─┬─► Fase 1  Inventario ─┐
                          Fase 7  Cartera
 ```
 
-Fases 0, 1 y 2 terminadas. **Las fases 0 a 4 son el camino crítico**: con ellas un distribuidor pide, bodega despacha, el inventario cuadra y el histórico está disponible. Qué falta exactamente para apagar la plataforma anterior está en *Ruta mínima para reemplazar la plataforma anterior*, más abajo.
+Fases 0 a 3 terminadas. **Las fases 0 a 4 son el camino crítico**: con ellas un distribuidor pide, bodega despacha, el inventario cuadra y el histórico está disponible. Qué falta exactamente para apagar la plataforma anterior está en *Ruta mínima para reemplazar la plataforma anterior*, más abajo.
 
 ---
 
@@ -123,19 +123,21 @@ Decisiones tomadas al construirla:
 
 Módulo `app/modules/pedidos/`, usando los servicios de `inventario` y `precios`:
 
-- [ ] `POST /pedidos` en una sola transacción: resuelve precio (y responde `precio_desactualizado` si el cuerpo trae otro), valida mínimo sobre el subtotal sin IVA y en la moneda del cliente (`pedido_minimo` con lo que falta), reserva stock de forma atómica (`stock_insuficiente` con el SKU) y congela precio e IVA en cada línea.
-- [ ] `POST /pedidos/{id}/preparar`, `/despachar`, `/entregar`, `/cancelar`.
-- [ ] Despacho por lotes FIFO, con **despacho parcial**: guarda `cantidadSolicitada`, libera la diferencia reservada y cierra el pedido con lo que salió.
-- [ ] Dos ejes de estado: `estado` logístico y `estadoPago`. Transiciones válidas declaradas en un solo lugar.
-- [ ] `GET /pedidos` paginado por cursor y filtrado en servidor por fecha, estado, cliente y bodega, respetando el alcance.
-- [ ] Aviso de despacho parcial registrado en `correos` (el envío real llega en la Fase 5).
-- [ ] Todo cambio de estado a `auditoria`.
+- [x] `POST /pedidos` en una sola transacción: resuelve precio con `cotizar_en()` (y responde `precio_desactualizado` con el vigente si el cuerpo trae otro; nunca guarda el enviado), valida mínimo sobre el subtotal sin IVA en la moneda del cliente (`pedido_minimo` con lo que falta), reserva stock de forma atómica (`stock_insuficiente` con el SKU y lo disponible) y congela precio, IVA, nombre y origen en cada línea. Idempotente. La bodega sale de la ficha del cliente.
+- [x] `POST /pedidos/{id}/preparar`, `/despachar`, `/entregar`, `/cancelar` (con motivo). El cambio de estado es condicional al estado actual: dos personas moviendo el mismo pedido no pasan las dos.
+- [x] Despacho por lotes FIFO, con **despacho parcial**: guarda `cantidadSolicitada`, libera la diferencia reservada, recalcula las líneas y los totales con lo que salió (es lo que se factura) y cierra el pedido.
+- [x] Dos ejes de estado: `estado` logístico y `estadoPago`. Transiciones válidas declaradas en un solo lugar (`TRANSICIONES`).
+- [x] `GET /pedidos` paginado por cursor y filtrado en servidor por estado, estado de pago, cliente, bodega y fechas, respetando el alcance de cliente **y** de bodega. `GET /pedidos/{id}` con sus avisos.
+- [x] Aviso de despacho parcial encolado en `correos` (el envío real llega con el bloque 6 de la ruta mínima).
+- [x] Todo cambio de estado a `auditoria`.
 
-**Frontend**: las tres pantallas que faltan —`nuevo` (carrito), `pedido` (detalle) y `preparar` (despacho por lote)—; `constants.js` con los dos ejes y sin `facturado` en el flujo logístico; `subtotal`, `impuestos` y `total` visibles juntos en toda vista con dinero; traducción de los códigos de error nuevos.
+También: `aplicar_esquema` ahora **rehace un índice cuya definición cambió** con el mismo nombre (antes fallaba sobre una base existente).
 
-**Pruebas**: concurrencia (dos pedidos por la última unidad: uno pasa, el otro recibe `stock_insuficiente`), cancelación devuelve exactamente lo reservado, despacho parcial, mínimo de compra, precio desactualizado, idempotencia al crear.
+**Frontend**: [x] `nuevo` (carrito con cotización del servidor, mínimo, disponible, clave de idempotencia por carrito; el administrador elige el cliente), [x] `pedido` (detalle con los tres totales juntos, cantidades pedidas contra despachadas, lotes, avisos, y las acciones que permite el estado), [x] `preparar` (cola de bodega, el más antiguo primero, y despachados por entregar); [x] `constants.js` con los dos ejes, `entregado` en el flujo y `facturado` fuera de él; *Por facturar* lee `estadoPago`; [x] los pedidos recientes llegan de `/pedidos`.
 
-**Hecho cuando**: criterios 11 a 13 y 20 a 22 de §12.
+**Pruebas**: [x] crear con precio e IVA congelados, cambiar `ivaPct` después no altera el pedido y `aplicaIva` sí cambia el siguiente (criterios 3 y 4), mínimo sin IVA, precio desactualizado sin dejar nada, stock insuficiente sin reservas a medias, idempotencia, **dos pedidos por la última unidad**, cancelación que devuelve exactamente lo reservado, despacho FIFO completo y entrega con conciliación en cero, despacho parcial con totales y aviso, despacho inválido, transiciones inválidas, alcance de distribuidor y de bodega, paginación, y que el CRUD genérico no escribe pedidos.
+
+**Hecho cuando**: criterios 11 a 13 y 20 a 22 de §12. Cumplidos y verificados también en el navegador (pedido de 12, despacho de 10, entrega, conciliación sin diferencias).
 
 ---
 
@@ -164,8 +166,8 @@ La plataforma anterior hace cuatro cosas: el distribuidor crea el pedido, llega 
 |---|---|---|---|
 | 1 | Inventario | Hecho (Fase 1) | Reservas atómicas y despacho FIFO, listos para pedidos |
 | 2 | Precio e IVA | Hecho (Fase 2) | `cotizar_en()` listo para congelar en el pedido |
-| 3 | **Pedidos, backend** | Falta | Crear (precio, mínimo, reserva, idempotencia), preparar, despachar (parcial), entregar, cancelar, listar paginado con alcance, detalle |
-| 4 | **Pedidos, pantallas** | Falta | `nuevo` (carrito con `cotizar`), `pedido` (detalle y acciones), `preparar` (cola de bodega con lotes), lista con los dos ejes; `constants.js` sin `facturado` en el flujo logístico |
+| 3 | Pedidos, backend | Hecho (Fase 3) | Crear (precio, mínimo, reserva, idempotencia), preparar, despachar (parcial), entregar, cancelar, listar paginado con alcance, detalle |
+| 4 | Pedidos, pantallas | Hecho (Fase 3) | `nuevo` (carrito con `cotizar`), `pedido` (detalle y acciones), `preparar` (cola de bodega con lotes), lista con los dos ejes; `constants.js` sin `facturado` en el flujo logístico |
 | 5 | **Factura mínima** | Falta | Registrar el número de factura de Siigo de un pedido despachado → `estadoPago: facturado`. Es el paso "facturado" de hoy. La cartera completa (abonos, saldos) sigue en la Fase 7 |
 | 6 | **Aviso de pedido nuevo** | Falta | Correo a tesorería y a la bodega del cliente al crear, y al cliente si el despacho fue parcial: cola `correos` + envío desde el worker. Se adelanta de la Fase 5 lo mínimo. Requiere la contraseña del correo **rotada** |
 | 7 | **Usuarios desde la pantalla** | Falta | Crear usuario con correo y clave temporal; hoy solo por consola. Los distribuidores migrados entran con su clave de siempre (se conserva el hash bcrypt) |

@@ -12,6 +12,7 @@ import { DEV_EST } from '../devoluciones/constants.js';
 import { openDev } from '../devoluciones/DevolucionDetalle.jsx';
 import { openClienteEditar } from './ClienteForm.jsx';
 import Clientes from './Clientes.jsx';
+import { SALIO } from '../../lib/constants.js';
 import PreciosCliente from './PreciosCliente.jsx';
 import { MODO_SERVIDOR } from '../../services/api.js';
 
@@ -19,7 +20,7 @@ const TABS = { resumen: 'Resumen', precios: 'Precios', pedidos: 'Pedidos', devol
 
 function Resumen({ x }){
   const P = L('pedidos').filter(p => p.clienteId === x.id && p.estado !== 'cancelado');
-  const comprado = P.filter(p => ['despachado', 'facturado'].includes(p.estado)).reduce((s, p) => s + N(p.total), 0);
+  const comprado = P.filter(p => SALIO.includes(p.estado)).reduce((s, p) => s + N(p.total), 0);
   const ult = [...P].sort((a, b) => (b.fechas?.recibido || 0) - (a.fechas?.recibido || 0))[0];
   const users = L('usuarios').filter(u => u.clienteId === x.id);
   const kv = [['Bodega de despacho', bod(x.bodegaId) ? bodName(x.bodegaId) : 'Sin asignar'], ['NIT', x.nit], ['Dirección', x.direccion], ['Contacto', x.contacto], ['Teléfono', x.telefono], ['Correo', x.email], ['Descuento general', N(x.descuento) + '%'], ['Pedido mínimo', x.pedidoMinimo ? money(x.pedidoMinimo) : 'Sin mínimo']];

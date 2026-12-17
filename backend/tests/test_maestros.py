@@ -51,7 +51,8 @@ def test_colecciones_de_negocio_protegidas(
     api: TestClient, crear_usuario: CrearUsuario, entrar: Entrar
 ) -> None:
     h = entrar(crear_usuario(superadmin=True))
-    for coleccion in ("pedidos", "movimientos", "disponible"):
+    # pedidos tiene su propio POST /pedidos; el CRUD genérico no lo cubre (PUT abajo)
+    for coleccion in ("saldos", "movimientos", "disponible"):
         r = api.post(f"/{coleccion}", json={}, headers=h)
         assert r.status_code == 403
         assert r.json()["error"] == {
