@@ -321,6 +321,23 @@ option{background:#fff;color:var(--text)}
 .mult .btn{margin-top:38px}
 @media (max-width:620px){.mult{grid-template-columns:1fr 110px auto}}
 
+/* Barras de desplazamiento: finas, sin flechas ni carril, con el mismo azul translúcido.
+   En el menú lateral solo aparecen al pasar el puntero, para que no corten el vidrio */
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-button{display:none;width:0;height:0}
+::-webkit-scrollbar-thumb{background:rgba(36,120,184,.22);border-radius:10px;border:3px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:rgba(36,120,184,.42);background-clip:padding-box}
+::-webkit-scrollbar-corner{background:transparent}
+.side::-webkit-scrollbar-thumb{background:transparent}
+.side:hover::-webkit-scrollbar-thumb{background:rgba(36,120,184,.22);background-clip:padding-box}
+.side:hover::-webkit-scrollbar-thumb:hover{background:rgba(36,120,184,.42);background-clip:padding-box}
+@supports not selector(::-webkit-scrollbar){
+  *{scrollbar-width:thin;scrollbar-color:rgba(36,120,184,.3) transparent}
+  .side{scrollbar-color:transparent transparent}
+  .side:hover{scrollbar-color:rgba(36,120,184,.3) transparent}
+}
+
 /* Modales y avisos */
 .ov{background:rgba(20,40,60,.28);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .md{background:var(--sheen),var(--frost-strong);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);border:1px solid var(--frost-line);border-radius:18px;box-shadow:0 24px 60px rgba(20,40,60,.22),inset 0 1px 0 #fff}
