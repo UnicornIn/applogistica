@@ -17,7 +17,6 @@ export async function editarUsuario(id, datos, version){
 }
 
 export const asignarClave = (id, clave) => pedir('POST', `/auth/usuarios/${encodeURIComponent(id)}/clave`, { cuerpo: { clave } });
-export const cambiarMiClave = (actual, nueva) => pedir('POST', '/auth/clave', { cuerpo: { actual, nueva } });
 
 /* Contraseña temporal legible para dictar o copiar: sin 0/O ni 1/l. */
 export function claveTemporal(){

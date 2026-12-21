@@ -208,3 +208,94 @@ code.id{display:inline-block;background:rgba(135,131,120,.15);color:#EB5757;padd
 }
 @media (max-width:520px){.proc{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ── Capa visual: vidrio ligero y azul pizarra ─────────────────────────────
+   Va al final para que pese sobre lo de arriba sin tocar la estructura.
+   El vidrio solo se ve si hay color detrás: por eso el fondo lleva manchas
+   suaves fijas. Se usa en lo que flota (menú, tarjetas, modales, login),
+   no en cada celda, para que no pese ni en pantalla ni en rendimiento. */
+:root{
+  --blue:#426987; --blue-hover:#345773; --blue-soft:rgba(66,105,135,.10); --ring:rgba(66,105,135,.28);
+  --glass:rgba(255,255,255,.58); --glass-strong:rgba(255,255,255,.82); --glass-line:rgba(255,255,255,.75);
+  --glass-shadow:0 1px 0 rgba(255,255,255,.8) inset, 0 10px 30px rgba(31,52,71,.08), 0 1px 2px rgba(31,52,71,.06);
+  --line:rgba(66,105,135,.12);
+}
+html,body{background:#f4f6f8}
+body{background:
+  radial-gradient(1100px 620px at 8% -8%, rgba(66,105,135,.18), transparent 62%),
+  radial-gradient(820px 520px at 100% 4%, rgba(241,153,193,.13), transparent 60%),
+  radial-gradient(900px 640px at 55% 112%, rgba(126,173,201,.16), transparent 62%),
+  #f4f6f8;background-attachment:fixed}
+:focus-visible{outline:2px solid var(--ring)}
+
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);border:1px solid var(--glass-line);box-shadow:var(--glass-shadow)}
+
+/* Menú lateral */
+.side{background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);border-right:1px solid var(--glass-line);box-shadow:1px 0 0 rgba(31,52,71,.04)}
+.nav button{transition:background .15s,color .15s,box-shadow .15s}
+.nav button:hover{background:rgba(255,255,255,.55)}
+.nav button.on{background:rgba(255,255,255,.85);color:var(--blue-hover);box-shadow:0 1px 0 #fff inset,0 2px 8px rgba(31,52,71,.08)}
+.who{border-top-color:var(--line)}
+
+/* Botones: el principal es azul pizarra y al pasar el puntero se vuelve vidrio */
+.btn{border-radius:8px;border-color:rgba(66,105,135,.18);background:rgba(255,255,255,.65);transition:background .18s,box-shadow .18s,border-color .18s,transform .18s}
+.btn:hover{background:rgba(255,255,255,.92);box-shadow:0 2px 10px rgba(31,52,71,.08)}
+.btn.p,.btn.pk{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.22) inset,0 2px 6px rgba(52,87,115,.22)}
+.btn.p:hover,.btn.pk:hover{background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.04) 55%),var(--blue-hover);border-color:rgba(255,255,255,.45);
+  box-shadow:0 1px 0 rgba(255,255,255,.45) inset,0 0 0 1px rgba(255,255,255,.18) inset,0 8px 22px rgba(52,87,115,.32);transform:translateY(-1px)}
+.btn.p:active,.btn.pk:active{transform:none}
+.btn:disabled,.btn.pk:disabled{transform:none;box-shadow:none}
+.btn.ghost{background:transparent;border-color:transparent}
+.btn.block{width:100%;justify-content:center;height:40px;font-size:15px;margin-top:22px}
+
+/* Superficies que flotan */
+.stat,.panel,.pstep{background:var(--glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:12px;box-shadow:var(--glass-shadow);border:1px solid var(--glass-line)}
+.stat:hover,.pstep:hover{background:rgba(255,255,255,.8)}
+.stat.hot{background:rgba(249,238,243,.75)}
+.pstep.on{background:var(--blue-soft);box-shadow:inset 0 0 0 1px rgba(66,105,135,.35)}
+.tw{background:rgba(255,255,255,.62);border:1px solid var(--glass-line);border-radius:12px;box-shadow:var(--glass-shadow)}
+.tw table th{background:rgba(255,255,255,.35)}
+tr.click:hover td{background:rgba(66,105,135,.05)}
+tr:last-child td{border-bottom:0}
+.note{background:rgba(255,255,255,.6);border:1px solid var(--glass-line);border-radius:10px}
+.note.bk{background:rgba(251,243,219,.75)}
+.err{border-radius:10px}
+.empty{background:rgba(255,255,255,.45);border:1px solid var(--glass-line);border-radius:12px;padding:22px 16px}
+.actions{background:rgba(255,255,255,.55);border:1px solid var(--glass-line);border-radius:12px}
+.preview{background:rgba(251,243,219,.8);border-radius:10px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+
+/* Formularios */
+input,select,textarea{background:rgba(255,255,255,.7);border-color:rgba(66,105,135,.16);border-radius:8px;transition:border-color .15s,box-shadow .15s,background .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--ring);background:#fff}
+input.mal{border-color:rgb(224,62,62);box-shadow:0 0 0 3px rgba(224,62,62,.15)}
+
+/* Estados y navegación secundaria */
+.tabs{border-bottom-color:var(--line)}
+.tabs button.on{border-bottom-color:var(--blue);color:var(--blue-hover)}
+.pipe span.on{background:rgba(66,105,135,.35)}
+.seg button.on{box-shadow:inset 0 0 0 1px rgba(66,105,135,.35)}
+.lnk:hover{color:var(--blue);border-color:var(--blue)}
+
+/* Modales y avisos */
+.ov{background:rgba(23,35,46,.32);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.md{background:var(--glass-strong);-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);border:1px solid var(--glass-line);border-radius:16px;box-shadow:0 24px 60px rgba(23,35,46,.22),0 1px 0 #fff inset}
+.t{background:rgba(23,35,46,.86);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-radius:10px}
+
+/* Login */
+.login{min-height:100vh;display:grid;place-items:center;padding:24px;background:
+  radial-gradient(700px 480px at 18% 22%, rgba(66,105,135,.34), transparent 64%),
+  radial-gradient(620px 460px at 84% 30%, rgba(241,153,193,.24), transparent 62%),
+  radial-gradient(760px 520px at 60% 92%, rgba(126,173,201,.32), transparent 64%),
+  #eef2f5}
+.login-card{width:100%;max-width:420px;padding:38px 36px 34px;border-radius:22px;background:rgba(255,255,255,.5)}
+.login-card h1{font-size:30px;letter-spacing:-.01em;margin-bottom:6px}
+.login-card .sub{font-size:13px;margin-bottom:10px}
+.login-card label{margin-top:16px}
+.login-card input{height:40px;background:rgba(255,255,255,.75)}
+.login-card .err{margin:16px 0 0}
+
+/* Sin backdrop-filter el vidrio sería ilegible: se vuelve casi blanco */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .glass,.side,.md,.stat,.panel,.pstep,.login-card{background:rgba(255,255,255,.94)}
+}
+@media (max-width:860px){.side{border-right:0;border-bottom:1px solid var(--glass-line)}}

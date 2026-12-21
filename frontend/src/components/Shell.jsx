@@ -2,9 +2,7 @@ import { S, bump } from '../lib/store.js';
 import { ICON, ROLES } from '../lib/constants.js';
 import { NAV, badge } from '../lib/access.js';
 import { L, bodegas, bodName, cli } from '../lib/data.js';
-import { go, closeModal } from '../lib/ui.js';
-import { MODO_SERVIDOR } from '../services/api.js';
-import { openMiClave } from '../modules/usuarios/UsuarioServidor.jsx';
+import { go } from '../lib/ui.js';
 
 export default function Shell({ c, a, onLogout, children }){
   const cur = S.view === 'cliente' ? 'clientes' : S.view === 'pedido' ? (S.back || 'pedidos') : S.view;
@@ -14,7 +12,7 @@ export default function Shell({ c, a, onLogout, children }){
   return (
     <div className="shell">
       <aside className="side">
-        <div className="brand"><span className="ws" aria-hidden="true">RF</span><span><span className="bn">Rizos Felices</span><span className="bs">Operaciones Colombia</span></span></div>
+        <div className="brand"><span><span className="bn">Rizos Felices</span><span className="bs">Operaciones Colombia</span></span></div>
         <nav className="nav" aria-label="Secciones">
           {(NAV[c.rol] || []).map(([g, items], gi) => (
             <div key={gi} style={{ display: 'contents' }}>
@@ -36,7 +34,6 @@ export default function Shell({ c, a, onLogout, children }){
               <optgroup label="Otros"><option value="planta:">Planta</option><option value="calidad:">Calidad</option><option value="facturacion:">Facturación</option></optgroup>
             </select>
           )}
-          {MODO_SERVIDOR && <button className="btn ghost sm" style={{ marginTop: 8 }} onClick={openMiClave}>Cambiar mi contraseña</button>}
           <button className="btn ghost sm" style={{ marginTop: 8 }} onClick={onLogout}>Cerrar sesión</button>
         </div>
       </aside>

@@ -137,6 +137,7 @@ COLECCIONES: list[Coleccion] = [
             aplicaIva=BOOL,
             descuentoPct=DEC,
             pedidoMinimo=DEC_O,
+            multiplos={"bsonType": "object", "additionalProperties": ENTERO},
             precios=OBJ_LIBRE,
             identificadoresExternos=OBJ_LIBRE,
             activo=BOOL,

@@ -11,14 +11,13 @@ export default function Login({ onDone }){
     finally{ setEnviando(false); }
   };
   return (
-    <div className="center"><div className="box">
-      <span className="ws" aria-hidden="true" style={{ width: 36, height: 36, fontSize: 14, marginBottom: 14 }}>RF</span>
-      <h1>Rizos Felices</h1><p className="sub">Operaciones Colombia — inicia sesión para continuar.</p>
-      <form onSubmit={submit} style={{ textAlign: 'left' }}>
+    <div className="login"><div className="login-card glass">
+      <h1>Rizos Felices</h1><p className="sub">Operaciones Colombia · inicia sesión para continuar</p>
+      <form onSubmit={submit}>
         <label htmlFor="l-e">Correo</label><input id="l-e" type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="username" required />
         <label htmlFor="l-c">Clave</label><input id="l-c" type="password" value={clave} onChange={e => setClave(e.target.value)} autoComplete="current-password" required />
         {err && <div className="err">{err}</div>}
-        <div className="btns"><button className="btn pk" type="submit" disabled={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</button></div>
+        <button className="btn pk block" type="submit" disabled={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</button>
       </form>
       {ACCOUNTS.length > 0 && (<>
         <p className="help" style={{ marginTop: 18 }}>Demo: clave <code className="id">demo</code>. Cuentas:</p>

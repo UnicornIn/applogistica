@@ -142,41 +142,24 @@ def test_admin_asigna_clave_y_cierra_sesiones(
     assert api.post("/auth/refresh").status_code == 401
 
 
-def test_nadie_pone_la_clave_de_alguien_con_mas_poder(
+def test_solo_superadmin_pone_claves(
     api: TestClient, crear_usuario: CrearUsuario, entrar: Entrar
 ) -> None:
-    jefe = crear_usuario("admin")
-    otro_super = crear_usuario(superadmin=True)
     bodega = crear_usuario("bodega", bodegas=["med"])
-    con_usuarios = crear_usuario(
-        "bodega",
-        bodegas=["med"],
-        permisosExtra=[{"permiso": "usuarios.asignar", "otorgadoPor": "usr-x"}],
-    )
-    h = entrar(con_usuarios)
     cuerpo = {"clave": "una-clave-bien-larga"}
-    for objetivo in (jefe, otro_super):
-        r = api.post(f"/auth/usuarios/{objetivo['_id']}/clave", json=cuerpo, headers=h)
-        assert r.status_code == 403, objetivo["rolId"]
-    r = api.post(f"/auth/usuarios/{bodega['_id']}/clave", json=cuerpo, headers=h)
-    assert r.status_code == 204
-    sin_permiso = entrar(crear_usuario("distribuidor"))
-    r = api.post(f"/auth/usuarios/{bodega['_id']}/clave", json=cuerpo, headers=sin_permiso)
-    assert r.status_code == 403
-
-
-def test_cambiar_la_propia_clave(
-    api: TestClient, crear_usuario: CrearUsuario, entrar: Entrar
-) -> None:
-    u = crear_usuario("bodega", bodegas=["med"])
-    h = entrar(u)
-    r = api.post(
-        "/auth/clave", json={"actual": "otra-cosa", "nueva": "nueva-clave-larga"}, headers=h
+    ruta = f"/auth/usuarios/{bodega['_id']}/clave"
+    # Ni el rol Administración ni alguien con usuarios.asignar: solo superadmin
+    for h in (
+        entrar(crear_usuario("admin")),
+        entrar(crear_usuario("bodega", bodegas=["med"], permisosExtra=[
+            {"permiso": "usuarios.asignar", "otorgadoPor": "usr-x"}])),
+        entrar(bodega),
+    ):  # fmt: skip
+        assert api.post(ruta, json=cuerpo, headers=h).status_code == 403
+    assert (
+        api.post(ruta, json=cuerpo, headers=entrar(crear_usuario(superadmin=True))).status_code
+        == 204
     )
-    assert r.status_code == 400 and r.json()["error"]["datos"]["campo"] == "actual"
-    r = api.post("/auth/clave", json={"actual": CLAVE, "nueva": "nueva-clave-larga"}, headers=h)
-    assert r.status_code == 204
-    # Esta sesión sigue viva; la contraseña vieja ya no entra
-    assert api.post("/auth/refresh").status_code == 200
-    assert _entra(api, u["email"], CLAVE) == 401
-    assert _entra(api, u["email"], "nueva-clave-larga") == 200
+    # Ya no existe el cambio de la propia contraseña
+    r = api.post("/auth/clave", json={"actual": "x", "nueva": "y" * 12})
+    assert r.status_code >= 400

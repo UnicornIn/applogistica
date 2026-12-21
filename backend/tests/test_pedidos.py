@@ -312,3 +312,18 @@ def test_pedidos_no_se_escriben_por_crud_generico(api: TestClient, admin: H) -> 
     assert r.json()["error"]["codigo"] == "coleccion_protegida"
     r = api.patch("/pedidos/OC-1", json={"estado": "entregado"}, headers=admin)
     assert r.json()["error"]["codigo"] == "coleccion_protegida"
+
+
+def test_multiplos_por_linea(api: TestClient, admin: H, db: Db) -> None:
+    db.productos.update_one({"_id": "P1"}, {"$set": {"linea": "SPECIAL"}})
+    db.productos.update_one({"_id": "P2"}, {"$set": {"linea": "Men"}})
+    r = api.patch("/clientes/cli-b", json={"multiplos": {"Special": 4, "men": 3}}, headers=admin)
+    assert r.status_code == 200, r.text
+    r = pedir(api, admin, "cli-b", ("P1", 6))
+    assert r.status_code == 400
+    assert (r.json()["error"]["datos"]["multiplo"], r.json()["error"]["datos"]["sku"]) == (4, "P1")
+    assert pedir(api, admin, "cli-b", ("P1", 8), ("P2", 4)).status_code == 400
+    assert pedir(api, admin, "cli-b", ("P1", 8), ("P2", 3)).status_code == 201
+    # Otro cliente sin múltiplos pide lo que quiera
+    db.clientes.update_one({"_id": "cli-a"}, {"$set": {"pedidoMinimo": None}})
+    assert pedir(api, admin, "cli-a", ("P1", 1)).status_code == 201

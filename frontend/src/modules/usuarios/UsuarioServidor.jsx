@@ -2,6 +2,7 @@
    Lo que el rol puede hacer lo decide el servidor; aquí solo se elige. */
 import { useState } from 'react';
 import { L, bodegas } from '../../lib/data.js';
+import { S } from '../../lib/store.js';
 import { openModal, closeModal, run, toast } from '../../lib/ui.js';
 import * as usuarios from '../../services/usuarios.js';
 
@@ -62,28 +63,14 @@ function Form({ u }){
     </div>
     <label className="inline"><input type="checkbox" name="activo" defaultChecked={u.activo !== false} /> Acceso activo</label>
     {nuevo && <Clave valor={clave} setValor={setClave} id="us-k" />}
-    {nuevo && <p className="help">Cópiala antes de guardar: después no se puede volver a ver, solo cambiar. La persona puede cambiarla con "Cambiar mi contraseña".</p>}
+    {nuevo && <p className="help">Cópiala antes de guardar: después no se puede volver a ver. Si la olvida, solo un superadmin le pone una nueva.</p>}
     <div className="btns"><button className="btn pk" type="submit">{nuevo ? 'Crear usuario' : 'Guardar cambios'}</button></div>
-    {!nuevo && !u.esSuperadmin && <>
+    {!nuevo && S.isOwner && <>
       <h3>Contraseña</h3>
-      <p className="help">Para cuando la olvidó: le pones una nueva temporal y se cierran sus sesiones abiertas.</p>
+      <p className="help">Solo el superadmin cambia contraseñas. Al poner una nueva se cierran las sesiones abiertas de esa persona.</p>
       <Clave valor={clave} setValor={setClave} id="us-k2" />
       <div className="btns"><button type="button" className="btn" onClick={ponerClave}>Poner esta contraseña</button></div>
     </>}
-  </form>);
-}
-
-function MiClave(){
-  const enviar = async ev => {
-    ev.preventDefault(); const f = ev.currentTarget.elements;
-    if(f.nueva.value !== f.repetir.value){ toast('Las dos contraseñas nuevas no coinciden.', true); return; }
-    if(await run(() => usuarios.cambiarMiClave(f.actual.value, f.nueva.value), 'Contraseña cambiada. Las demás sesiones abiertas se cerraron.')) closeModal();
-  };
-  return (<form onSubmit={enviar}>
-    <label htmlFor="mc-a">Contraseña actual</label><input id="mc-a" name="actual" type="password" autoComplete="current-password" required />
-    <label htmlFor="mc-n">Nueva (mínimo 10 caracteres)</label><input id="mc-n" name="nueva" type="password" autoComplete="new-password" minLength={10} required />
-    <label htmlFor="mc-r">Repite la nueva</label><input id="mc-r" name="repetir" type="password" autoComplete="new-password" minLength={10} required />
-    <div className="btns"><button className="btn pk" type="submit">Cambiar contraseña</button></div>
   </form>);
 }
 
@@ -91,4 +78,3 @@ export const openUsuarioServidor = id => {
   const u = id ? L('usuarios').find(x => x.id === id) || {} : {};
   openModal(id ? 'Editar usuario' : 'Nuevo usuario', <Form key={id || 'nuevo'} u={u} />, { wide: true });
 };
-export const openMiClave = () => openModal('Cambiar mi contraseña', <MiClave />);

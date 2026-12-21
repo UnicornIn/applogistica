@@ -115,48 +115,18 @@ class AuthService:
     # ── contraseñas ─────────────────────────────────────────────────────────
 
     async def asignar_clave(self, ctx: Contexto, usuario_id: str, clave: str) -> None:
-        """Un administrador pone la contraseña de otro (alta o "la olvidé"). Cierra las
-        sesiones abiertas de esa persona. Nunca sobre alguien con más poder que quien
-        la asigna: equivaldría a entrar con sus permisos."""
-        ctx.exigir("usuarios.asignar")
+        """Solo un superadmin pone contraseñas (alta o "la olvidé"); nadie cambia la suya
+        por su cuenta. Cierra las sesiones abiertas de esa persona."""
+        if not ctx.es_superadmin:
+            raise sin_permiso("superadmin")
         usuario = await self.repo.usuario_por_id(usuario_id)
         if usuario is None:
             raise ErrorNegocio(CodigoError.NOT_FOUND, "Usuario no encontrado", id=usuario_id)
-        if not ctx.es_superadmin:
-            rol = await self.repo.rol(usuario["rolId"]) or {}
-            permisos_rol = set(rol.get("permisos", []))
-            if (
-                usuario.get("esSuperadmin")
-                or COMODIN in permisos_rol
-                or not permisos_rol <= ctx.permisos
-            ):
-                raise sin_permiso("superadmin")
         await self.repo.guardar_clave(usuario_id, hashear_clave(clave))
         await self.repo.revocar_sesiones(usuario_id)
         await auditoria.registrar(
             self.repo.db, None, ctx, entidad_tipo="usuarios", entidad_id=usuario_id,
             accion="asignar_clave",
-        )  # fmt: skip
-
-    async def cambiar_clave(
-        self, ctx: Contexto, actual: str, nueva: str, token_renovacion: str | None
-    ) -> None:
-        """Cambio de la propia contraseña. Las demás sesiones se cierran; esta sigue."""
-        usuario = await self.repo.usuario_por_id(ctx.usuario_id)
-        if usuario is None or not verificar_clave(actual, usuario.get("passwordHash")).valida:
-            raise ErrorNegocio(
-                CodigoError.INVALID_ARGUMENT, "La contraseña actual no es correcta", campo="actual"
-            )
-        if actual == nueva:
-            raise ErrorNegocio(
-                CodigoError.INVALID_ARGUMENT, "La nueva contraseña debe ser distinta", campo="nueva"
-            )
-        await self.repo.guardar_clave(ctx.usuario_id, hashear_clave(nueva))
-        sesion = await self.repo.sesion(hash_token(token_renovacion)) if token_renovacion else None
-        await self.repo.revocar_sesiones(ctx.usuario_id, sesion["familia"] if sesion else None)
-        await auditoria.registrar(
-            self.repo.db, None, ctx, entidad_tipo="usuarios", entidad_id=ctx.usuario_id,
-            accion="cambiar_clave",
         )  # fmt: skip
 
     async def contexto(

@@ -177,6 +177,7 @@ class PedidosService:
                 "El cliente no tiene una bodega de despacho activa", clienteId=cliente["_id"]
             )
 
+        await self._validar_multiplos(cliente, datos.items)
         ahora = datetime.now(UTC)
         items = [(i.sku, i.cant) for i in datos.items]
         enviados = {i.sku: i.precio for i in datos.items if i.precio is not None}
@@ -253,6 +254,22 @@ class PedidosService:
             if clave_usuario and (previo := await self.repo.por_clave(clave_usuario)):
                 return previo
             raise
+
+    async def _validar_multiplos(self, cliente: Doc, items: list[e.ItemPedido]) -> None:
+        """Si el cliente pide una línea en múltiplos (12 para Special, 6 para Men…),
+        cada cantidad de esa línea tiene que serlo. La línea se compara sin mayúsculas."""
+        multiplos = {k.strip().lower(): int(v) for k, v in (cliente.get("multiplos") or {}).items()}
+        if not multiplos:
+            return
+        productos = await consultas.documentos(self.repo.db, "productos", {i.sku for i in items})
+        for item in items:
+            linea = str((productos.get(item.sku) or {}).get("linea") or "").strip()
+            m = multiplos.get(linea.lower())
+            if m and item.cant % m:
+                raise _invalido(
+                    f"{item.sku} es de la línea {linea}: este cliente la pide en múltiplos de {m}",
+                    sku=item.sku, linea=linea, multiplo=m, cant=item.cant,
+                )  # fmt: skip
 
     # ── transiciones ────────────────────────────────────────────────────────
 

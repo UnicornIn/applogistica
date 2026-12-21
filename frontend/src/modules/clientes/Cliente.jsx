@@ -23,7 +23,7 @@ function Resumen({ x }){
   const comprado = P.filter(p => SALIO.includes(p.estado)).reduce((s, p) => s + N(p.total), 0);
   const ult = [...P].sort((a, b) => (b.fechas?.recibido || 0) - (a.fechas?.recibido || 0))[0];
   const users = L('usuarios').filter(u => u.clienteId === x.id);
-  const kv = [['Bodega de despacho', bod(x.bodegaId) ? bodName(x.bodegaId) : 'Sin asignar'], ['NIT', x.nit], ['Dirección', x.direccion], ['Contacto', x.contacto], ['Teléfono', x.telefono], ['Correo', x.email], ['Descuento general', N(x.descuento) + '%'], ['Pedido mínimo', x.pedidoMinimo ? money(x.pedidoMinimo) : 'Sin mínimo']];
+  const kv = [['Bodega de despacho', bod(x.bodegaId) ? bodName(x.bodegaId) : 'Sin asignar'], ['NIT', x.nit], ['Dirección', x.direccion], ['Contacto', x.contacto], ['Teléfono', x.telefono], ['Correo', x.email], ['Descuento general', N(x.descuento) + '%'], ['Pedido mínimo (sin IVA)', x.pedidoMinimo ? money(x.pedidoMinimo, x.moneda) : 'Sin mínimo'], ['IVA', x.aplicaIva === false ? 'No paga IVA' : 'Paga IVA'], ['Moneda', x.moneda || 'COP'], ['Múltiplos', Object.entries(x.multiplos || {}).map(([l, n]) => `${l} de ${n} en ${n}`).join(' · ') || 'Libre']];
   return (<>
     <div className="stats">
       <div className="stat static"><b className="m">{money(comprado)}</b><span>Comprado (despachado)</span></div>

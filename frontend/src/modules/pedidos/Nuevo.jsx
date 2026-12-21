@@ -42,6 +42,9 @@ export default function Nuevo({ c }){
   if(!MODO_SERVIDOR) return <><Head t="Nuevo pedido" /><div className="note bk">Hacer pedidos necesita el servidor.</div></>;
 
   const setCant = (sku, v) => { S.cart = { ...cart, [sku]: Math.max(0, Math.floor(N(v))) }; bump(); };
+  const multiplos = Object.fromEntries(Object.entries(cliente?.multiplos || {}).map(([k, v]) => [k.trim().toLowerCase(), N(v)]));
+  const multiplo = p => multiplos[(p.linea || '').trim().toLowerCase()] || 1;
+  const malos = activos().filter(p => (cart[p.id] || 0) % multiplo(p));
   const disp = sku => L('disponible').find(d => d.bodega === cliente?.bodegaId && d.item === sku);
   const minimo = N(cliente?.pedidoMinimo);
   const falta = cot && minimo ? Math.max(0, minimo - N(cot.subtotal)) : 0;
@@ -74,9 +77,9 @@ export default function Nuevo({ c }){
       <Table heads={['Producto', ['Disponible', 'r'], ['Cantidad', 'r'], ['Precio', 'r'], ['Subtotal', 'r']]}
         rows={activos().map(p => {
           const ln = cot?.items.find(i => i.sku === p.id), d = disp(p.id);
-          return <tr key={p.id}><td>{p.nombre}<div className="sub">{p.id}{p.presentacion ? ' · ' + p.presentacion : ''}</div></td>
+          return <tr key={p.id}><td>{p.nombre}<div className="sub">{p.id}{p.presentacion ? ' · ' + p.presentacion : ''}{multiplo(p) > 1 ? ` · de ${multiplo(p)} en ${multiplo(p)}` : ''}</div></td>
             <td className="r">{d ? N(d.disponible) : <span className="sub">—</span>}</td>
-            <td className="r"><input type="number" min="0" step="1" style={{ width: 90 }} value={cart[p.id] || ''} onChange={e => setCant(p.id, e.target.value)} aria-label={'Cantidad ' + p.nombre} /></td>
+            <td className="r"><input type="number" min="0" step={multiplo(p)} style={{ width: 90 }} className={malos.includes(p) ? 'mal' : ''} value={cart[p.id] || ''} onChange={e => setCant(p.id, e.target.value)} aria-label={'Cantidad ' + p.nombre} /></td>
             <td className="r">{ln ? money(ln.precio, cot.moneda) : ''}</td><td className="r">{ln ? money(ln.subtotalLinea, cot.moneda) : ''}</td></tr>;
         })} />
       {error && <div className="note bk">{error}</div>}
@@ -85,12 +88,13 @@ export default function Nuevo({ c }){
         <div><span>IVA</span><b>{money(cot.impuestos, cot.moneda)}</b></div>
         <div><span>Total</span><b>{money(cot.total, cot.moneda)}</b></div>
       </div>}
+      {malos.length > 0 && <div className="note bk">{malos.map(p => `${p.nombre} va de ${multiplo(p)} en ${multiplo(p)}`).join(' · ')}.</div>}
       {falta > 0 && <div className="note">El pedido mínimo es {money(minimo, cot.moneda)} sin IVA: faltan {money(falta, cot.moneda)}.</div>}
-      <label htmlFor="nv-n">Nota para bodega (opcional)</label>
-      <textarea id="nv-n" rows={2} value={S.cartNota || ''} onChange={e => { S.cartNota = e.target.value; bump(); }} />
+      <label htmlFor="nv-n">Nota para bodega (dirección)</label>
+      <textarea id="nv-n" rows={2} placeholder={cliente.direccion ? `Si no escribes nada se entrega en ${cliente.direccion}` : 'Dirección de entrega e indicaciones para bodega'} value={S.cartNota || ''} onChange={e => { S.cartNota = e.target.value; bump(); }} />
       <div className="btns">
         <button className="btn" onClick={() => go('pedidos')}>Volver</button>
-        <button className="btn pk" disabled={!cot || !alDia || enviando || falta > 0} onClick={enviar}>{enviando ? 'Enviando…' : cot ? `Hacer pedido por ${money(cot.total, cot.moneda)}` : 'Hacer pedido'}</button>
+        <button className="btn pk" disabled={!cot || !alDia || enviando || falta > 0 || malos.length > 0} onClick={enviar}>{enviando ? 'Enviando…' : cot ? `Hacer pedido por ${money(cot.total, cot.moneda)}` : 'Hacer pedido'}</button>
       </div>
       <p className="help">El stock se aparta al confirmar. Los precios y el IVA los calcula el sistema con tus condiciones vigentes.</p>
     </>}

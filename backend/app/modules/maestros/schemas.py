@@ -68,6 +68,12 @@ class Cliente(Modelo):
     bodegaId: Id
     descuentoPct: Porcentaje = Decimal(0)
     pedidoMinimo: Monto | None = None
+    # Por línea de producto (sin distinguir mayúsculas): {"Special": 12, "Men": 6}.
+    # Vacío = cualquier cantidad
+    multiplos: dict[
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)],
+        Annotated[int, Field(ge=1, le=10_000)],
+    ] = Field(default_factory=dict, max_length=100)
     moneda: Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}$")] = "COP"
     aplicaIva: bool = True
     regimenIva: TextoOpc = None
