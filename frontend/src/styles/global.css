@@ -302,20 +302,32 @@ input.mal{border-color:rgb(224,62,62);box-shadow:0 0 0 3px rgba(224,62,62,.15)}
 .md{background:var(--frost-strong);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);border:1px solid var(--frost-line);border-radius:18px;box-shadow:0 24px 60px rgba(20,40,60,.22),inset 0 1px 0 #fff}
 .t{background:rgba(20,40,60,.78);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.18);border-radius:12px}
 
-/* Login: manchas de color detrás de la tarjeta para que el esmerilado se vea */
+/* Login: fondo líquido. Dos manchas grandes y muy difuminadas cambian de forma
+   despacio detrás de la tarjeta; el color es suave para que no compita con ella */
 .login{position:relative;overflow:hidden;min-height:100vh;display:grid;place-items:center;padding:24px;background:
-  radial-gradient(700px 480px at 16% 20%, rgba(36,120,184,.32), transparent 64%),
-  radial-gradient(680px 500px at 86% 26%, rgba(241,153,193,.34), transparent 62%),
-  radial-gradient(760px 520px at 58% 94%, rgba(120,186,226,.34), transparent 64%),
-  radial-gradient(520px 380px at 12% 92%, rgba(241,153,193,.20), transparent 62%),
-  #eef3f7}
-.login::before,.login::after{content:"";position:absolute;border-radius:50%;filter:blur(2px);pointer-events:none}
-.login::before{width:300px;height:300px;left:calc(50% - 300px);top:calc(50% - 250px);background:radial-gradient(circle at 35% 35%,rgba(241,153,193,.85),rgba(241,153,193,.25) 70%)}
-.login::after{width:260px;height:260px;left:calc(50% + 70px);top:calc(50% + 10px);background:radial-gradient(circle at 40% 40%,rgba(36,120,184,.75),rgba(36,120,184,.2) 70%)}
+  radial-gradient(900px 620px at 14% 18%, rgba(36,120,184,.14), transparent 66%),
+  radial-gradient(860px 620px at 88% 24%, rgba(241,153,193,.16), transparent 64%),
+  radial-gradient(900px 620px at 55% 100%, rgba(120,186,226,.14), transparent 66%),
+  #f2f5f8}
+.login::before,.login::after{content:"";position:absolute;pointer-events:none;filter:blur(70px);opacity:.55;will-change:transform,border-radius}
+.login::before{width:560px;height:460px;left:calc(50% - 520px);top:calc(50% - 360px);
+  background:linear-gradient(135deg,rgba(241,153,193,.55),rgba(246,190,214,.35));
+  border-radius:42% 58% 63% 37% / 41% 44% 56% 59%;animation:liquido-a 22s ease-in-out infinite alternate}
+.login::after{width:600px;height:480px;left:calc(50% - 40px);top:calc(50% - 60px);
+  background:linear-gradient(135deg,rgba(120,186,226,.5),rgba(36,120,184,.28));
+  border-radius:58% 42% 38% 62% / 52% 61% 39% 48%;animation:liquido-b 26s ease-in-out infinite alternate}
+@keyframes liquido-a{
+  0%{transform:translate(0,0) rotate(0deg);border-radius:42% 58% 63% 37% / 41% 44% 56% 59%}
+  50%{transform:translate(60px,40px) rotate(25deg);border-radius:61% 39% 45% 55% / 56% 38% 62% 44%}
+  100%{transform:translate(-30px,70px) rotate(-15deg);border-radius:37% 63% 52% 48% / 44% 60% 40% 56%}}
+@keyframes liquido-b{
+  0%{transform:translate(0,0) rotate(0deg);border-radius:58% 42% 38% 62% / 52% 61% 39% 48%}
+  50%{transform:translate(-70px,-30px) rotate(-20deg);border-radius:45% 55% 60% 40% / 40% 52% 48% 60%}
+  100%{transform:translate(20px,-60px) rotate(18deg);border-radius:63% 37% 44% 56% / 58% 42% 58% 42%}}
 .login-card{position:relative;z-index:1;width:100%;max-width:420px;padding:40px 36px 34px;border-radius:24px;
-  background:linear-gradient(160deg,rgba(255,255,255,.52),rgba(255,255,255,.26));
-  -webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);
-  border:1px solid rgba(255,255,255,.7);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.3),0 30px 70px rgba(24,60,92,.18)}
+  background:linear-gradient(160deg,rgba(255,255,255,.62),rgba(255,255,255,.40));
+  -webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%);
+  border:1px solid rgba(255,255,255,.75);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 24px 60px rgba(24,60,92,.10)}
 .login-card h1{font-size:30px;letter-spacing:-.01em;margin-bottom:6px}
 .login-card .sub{font-size:13px;margin-bottom:10px;color:rgba(40,52,64,.7)}
 .login-card label{margin-top:16px;color:rgba(40,52,64,.75)}
@@ -327,4 +339,4 @@ input.mal{border-color:rgb(224,62,62);box-shadow:0 0 0 3px rgba(224,62,62,.15)}
   .glass,.side,.md,.stat,.panel,.pstep,.login-card,.tw,.btn{background:rgba(255,255,255,.94)}
   .btn.p,.btn.pk{background:var(--blue)}
 }
-@media (max-width:860px){.side{border-right:0;border-bottom:1px solid var(--frost-line)}.login::before,.login::after{opacity:.6}}
+@media (max-width:860px){.side{border-right:0;border-bottom:1px solid var(--frost-line)}.login::before,.login::after{opacity:.4}}
