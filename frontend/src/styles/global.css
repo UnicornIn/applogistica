@@ -209,93 +209,122 @@ code.id{display:inline-block;background:rgba(135,131,120,.15);color:#EB5757;padd
 @media (max-width:520px){.proc{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
-/* ── Capa visual: vidrio ligero y azul pizarra ─────────────────────────────
+/* ── Capa visual: vidrio esmerilado y azul cielo cristal ───────────────────
    Va al final para que pese sobre lo de arriba sin tocar la estructura.
-   El vidrio solo se ve si hay color detrás: por eso el fondo lleva manchas
-   suaves fijas. Se usa en lo que flota (menú, tarjetas, modales, login),
-   no en cada celda, para que no pese ni en pantalla ni en rendimiento. */
+   El vidrio esmerilado solo se nota si hay color detrás: el fondo lleva
+   manchas suaves de azul y rosa (el rosa deja sitio al logo de la marca).
+   Todo control interactivo comparte el mismo material: los botones
+   secundarios son vidrio blanco y el principal es vidrio azul. */
 :root{
-  --blue:#426987; --blue-hover:#345773; --blue-soft:rgba(66,105,135,.10); --ring:rgba(66,105,135,.28);
-  --glass:rgba(255,255,255,.58); --glass-strong:rgba(255,255,255,.82); --glass-line:rgba(255,255,255,.75);
-  --glass-shadow:0 1px 0 rgba(255,255,255,.8) inset, 0 10px 30px rgba(31,52,71,.08), 0 1px 2px rgba(31,52,71,.06);
-  --line:rgba(66,105,135,.12);
+  --blue:#2478B8; --blue-hover:#1E679F; --blue-soft:rgba(36,120,184,.10); --ring:rgba(36,120,184,.28);
+  --pink:#F199C1;
+  --frost:rgba(255,255,255,.42); --frost-strong:rgba(255,255,255,.78); --frost-line:rgba(255,255,255,.72);
+  --frost-blur:blur(20px) saturate(180%);
+  --frost-shadow:inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(255,255,255,.25), 0 8px 28px rgba(24,60,92,.10), 0 1px 2px rgba(24,60,92,.06);
+  --line:rgba(36,120,184,.12);
 }
-html,body{background:#f4f6f8}
+html,body{background:#f3f6f9}
 body{background:
-  radial-gradient(1100px 620px at 8% -8%, rgba(66,105,135,.18), transparent 62%),
-  radial-gradient(820px 520px at 100% 4%, rgba(241,153,193,.13), transparent 60%),
-  radial-gradient(900px 640px at 55% 112%, rgba(126,173,201,.16), transparent 62%),
-  #f4f6f8;background-attachment:fixed}
+  radial-gradient(1100px 640px at 6% -10%, rgba(36,120,184,.20), transparent 62%),
+  radial-gradient(900px 560px at 102% 2%, rgba(241,153,193,.22), transparent 60%),
+  radial-gradient(900px 640px at 55% 114%, rgba(120,186,226,.20), transparent 62%),
+  radial-gradient(600px 420px at 85% 78%, rgba(241,153,193,.12), transparent 60%),
+  #f3f6f9;background-attachment:fixed}
 :focus-visible{outline:2px solid var(--ring)}
 
-.glass{background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);border:1px solid var(--glass-line);box-shadow:var(--glass-shadow)}
+.glass{background:var(--frost);-webkit-backdrop-filter:var(--frost-blur);backdrop-filter:var(--frost-blur);border:1px solid var(--frost-line);box-shadow:var(--frost-shadow)}
 
 /* Menú lateral */
-.side{background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);border-right:1px solid var(--glass-line);box-shadow:1px 0 0 rgba(31,52,71,.04)}
-.nav button{transition:background .15s,color .15s,box-shadow .15s}
-.nav button:hover{background:rgba(255,255,255,.55)}
-.nav button.on{background:rgba(255,255,255,.85);color:var(--blue-hover);box-shadow:0 1px 0 #fff inset,0 2px 8px rgba(31,52,71,.08)}
+.side{background:rgba(255,255,255,.42);-webkit-backdrop-filter:var(--frost-blur);backdrop-filter:var(--frost-blur);border-right:1px solid var(--frost-line);box-shadow:inset -1px 0 0 rgba(255,255,255,.6)}
+.nav button{transition:background .18s,color .18s,box-shadow .18s}
+.nav button:hover{background:rgba(255,255,255,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+.nav button.on{background:rgba(255,255,255,.72);color:var(--blue-hover);box-shadow:inset 0 1px 0 #fff,0 4px 14px rgba(24,60,92,.10),0 0 0 1px rgba(255,255,255,.8)}
 .who{border-top-color:var(--line)}
 
-/* Botones: el principal es azul pizarra y al pasar el puntero se vuelve vidrio */
-.btn{border-radius:8px;border-color:rgba(66,105,135,.18);background:rgba(255,255,255,.65);transition:background .18s,box-shadow .18s,border-color .18s,transform .18s}
-.btn:hover{background:rgba(255,255,255,.92);box-shadow:0 2px 10px rgba(31,52,71,.08)}
-.btn.p,.btn.pk{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.22) inset,0 2px 6px rgba(52,87,115,.22)}
-.btn.p:hover,.btn.pk:hover{background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.04) 55%),var(--blue-hover);border-color:rgba(255,255,255,.45);
-  box-shadow:0 1px 0 rgba(255,255,255,.45) inset,0 0 0 1px rgba(255,255,255,.18) inset,0 8px 22px rgba(52,87,115,.32);transform:translateY(-1px)}
-.btn.p:active,.btn.pk:active{transform:none}
-.btn:disabled,.btn.pk:disabled{transform:none;box-shadow:none}
-.btn.ghost{background:transparent;border-color:transparent}
-.btn.block{width:100%;justify-content:center;height:40px;font-size:15px;margin-top:22px}
+/* Botones: todos son vidrio esmerilado. El secundario es blanco, el principal azul */
+.btn{position:relative;border-radius:10px;border:1px solid var(--frost-line);background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.28));
+  -webkit-backdrop-filter:var(--frost-blur);backdrop-filter:var(--frost-blur);color:var(--text);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 2px 8px rgba(24,60,92,.08);transition:background .2s,box-shadow .2s,transform .2s,border-color .2s}
+.btn:hover{background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.5));box-shadow:inset 0 1px 0 #fff,0 0 0 3px rgba(36,120,184,.10),0 8px 20px rgba(24,60,92,.12);transform:translateY(-1px)}
+.btn.p,.btn.pk{color:#fff;border-color:rgba(255,255,255,.45);
+  background:linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,.04) 52%,rgba(255,255,255,0)),rgba(36,120,184,.86);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(0,0,0,.10),0 6px 18px rgba(36,120,184,.30);text-shadow:0 1px 0 rgba(0,0,0,.12)}
+.btn.p:hover,.btn.pk:hover{border-color:rgba(255,255,255,.6);
+  background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,.08) 55%,rgba(255,255,255,0)),rgba(30,103,159,.88);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 0 0 1px rgba(255,255,255,.18),0 0 0 4px rgba(36,120,184,.16),0 10px 26px rgba(36,120,184,.38)}
+.btn:active{transform:none}
+.btn:disabled,.btn.pk:disabled{transform:none;box-shadow:none;filter:saturate(.6)}
+.btn.ghost{background:transparent;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.btn.ghost:hover{background:rgba(255,255,255,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+.btn.block{width:100%;justify-content:center;height:42px;font-size:15px;margin-top:22px;border-radius:12px}
+.x{border-radius:10px}
+.x:hover{background:rgba(255,255,255,.6);box-shadow:inset 0 1px 0 #fff}
 
-/* Superficies que flotan */
-.stat,.panel,.pstep{background:var(--glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:12px;box-shadow:var(--glass-shadow);border:1px solid var(--glass-line)}
-.stat:hover,.pstep:hover{background:rgba(255,255,255,.8)}
-.stat.hot{background:rgba(249,238,243,.75)}
-.pstep.on{background:var(--blue-soft);box-shadow:inset 0 0 0 1px rgba(66,105,135,.35)}
-.tw{background:rgba(255,255,255,.62);border:1px solid var(--glass-line);border-radius:12px;box-shadow:var(--glass-shadow)}
-.tw table th{background:rgba(255,255,255,.35)}
-tr.click:hover td{background:rgba(66,105,135,.05)}
-tr:last-child td{border-bottom:0}
-.note{background:rgba(255,255,255,.6);border:1px solid var(--glass-line);border-radius:10px}
-.note.bk{background:rgba(251,243,219,.75)}
-.err{border-radius:10px}
-.empty{background:rgba(255,255,255,.45);border:1px solid var(--glass-line);border-radius:12px;padding:22px 16px}
-.actions{background:rgba(255,255,255,.55);border:1px solid var(--glass-line);border-radius:12px}
-.preview{background:rgba(251,243,219,.8);border-radius:10px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-
-/* Formularios */
-input,select,textarea{background:rgba(255,255,255,.7);border-color:rgba(66,105,135,.16);border-radius:8px;transition:border-color .15s,box-shadow .15s,background .15s}
-input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--ring);background:#fff}
-input.mal{border-color:rgb(224,62,62);box-shadow:0 0 0 3px rgba(224,62,62,.15)}
-
-/* Estados y navegación secundaria */
-.tabs{border-bottom-color:var(--line)}
-.tabs button.on{border-bottom-color:var(--blue);color:var(--blue-hover)}
-.pipe span.on{background:rgba(66,105,135,.35)}
-.seg button.on{box-shadow:inset 0 0 0 1px rgba(66,105,135,.35)}
+/* Selectores de rango, pestañas y chips con el mismo material */
+.seg button{background:rgba(255,255,255,.4);box-shadow:inset 0 0 0 1px var(--frost-line),inset 0 1px 0 rgba(255,255,255,.8);transition:background .18s,box-shadow .18s}
+.seg button:hover{background:rgba(255,255,255,.75)}
+.seg button.on{background:rgba(36,120,184,.14);color:var(--blue-hover);box-shadow:inset 0 0 0 1px rgba(36,120,184,.35),inset 0 1px 0 rgba(255,255,255,.7)}
+.tabs{border-bottom-color:var(--line);gap:4px}
+.tabs button{border-radius:10px 10px 0 0;padding:6px 12px 8px;transition:background .18s,color .18s}
+.tabs button:hover{background:rgba(255,255,255,.45)}
+.tabs button.on{border-bottom-color:var(--blue);color:var(--blue-hover);background:rgba(255,255,255,.55)}
+.chip{border-radius:6px}
+.pipe span.on{background:rgba(36,120,184,.35)}
 .lnk:hover{color:var(--blue);border-color:var(--blue)}
 
-/* Modales y avisos */
-.ov{background:rgba(23,35,46,.32);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-.md{background:var(--glass-strong);-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);border:1px solid var(--glass-line);border-radius:16px;box-shadow:0 24px 60px rgba(23,35,46,.22),0 1px 0 #fff inset}
-.t{background:rgba(23,35,46,.86);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-radius:10px}
+/* Superficies que flotan */
+.stat,.panel,.pstep{background:var(--frost);-webkit-backdrop-filter:var(--frost-blur);backdrop-filter:var(--frost-blur);border-radius:14px;box-shadow:var(--frost-shadow);border:1px solid var(--frost-line);transition:background .18s,transform .18s,box-shadow .18s}
+.stat:hover,.pstep:hover{background:rgba(255,255,255,.68);transform:translateY(-1px)}
+.stat.static:hover{transform:none}
+.stat.hot{background:rgba(249,226,237,.6)}
+.pstep.on{background:rgba(36,120,184,.12);box-shadow:inset 0 0 0 1px rgba(36,120,184,.35),inset 0 1px 0 rgba(255,255,255,.7)}
+.tw{background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid var(--frost-line);border-radius:14px;box-shadow:var(--frost-shadow)}
+.tw table th{background:rgba(255,255,255,.35)}
+tr.click:hover td{background:rgba(36,120,184,.06)}
+tr:last-child td{border-bottom:0}
+.note{background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid var(--frost-line);border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+.note.bk{background:rgba(251,240,210,.7)}
+.err{border-radius:12px;background:rgba(253,228,230,.8)}
+.empty{background:rgba(255,255,255,.4);border:1px solid var(--frost-line);border-radius:14px;padding:22px 16px}
+.actions{background:rgba(255,255,255,.5);border:1px solid var(--frost-line);border-radius:14px}
+.preview{background:rgba(251,240,210,.75);border-radius:12px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 
-/* Login */
-.login{min-height:100vh;display:grid;place-items:center;padding:24px;background:
-  radial-gradient(700px 480px at 18% 22%, rgba(66,105,135,.34), transparent 64%),
-  radial-gradient(620px 460px at 84% 30%, rgba(241,153,193,.24), transparent 62%),
-  radial-gradient(760px 520px at 60% 92%, rgba(126,173,201,.32), transparent 64%),
-  #eef2f5}
-.login-card{width:100%;max-width:420px;padding:38px 36px 34px;border-radius:22px;background:rgba(255,255,255,.5)}
+/* Formularios */
+input,select,textarea{background:rgba(255,255,255,.62);border:1px solid rgba(36,120,184,.18);border-radius:10px;box-shadow:inset 0 1px 2px rgba(24,60,92,.06);transition:border-color .15s,box-shadow .15s,background .15s}
+input:hover,select:hover,textarea:hover{background:rgba(255,255,255,.85);border-color:rgba(36,120,184,.30)}
+.tw input,.tw select{background:rgba(255,255,255,.9)}
+input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--ring);background:#fff}
+input[type=checkbox]{accent-color:var(--blue)}
+input.mal{border-color:rgb(224,62,62);box-shadow:0 0 0 3px rgba(224,62,62,.15)}
+
+/* Modales y avisos */
+.ov{background:rgba(20,40,60,.28);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.md{background:var(--frost-strong);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);border:1px solid var(--frost-line);border-radius:18px;box-shadow:0 24px 60px rgba(20,40,60,.22),inset 0 1px 0 #fff}
+.t{background:rgba(20,40,60,.78);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.18);border-radius:12px}
+
+/* Login: manchas de color detrás de la tarjeta para que el esmerilado se vea */
+.login{position:relative;overflow:hidden;min-height:100vh;display:grid;place-items:center;padding:24px;background:
+  radial-gradient(700px 480px at 16% 20%, rgba(36,120,184,.32), transparent 64%),
+  radial-gradient(680px 500px at 86% 26%, rgba(241,153,193,.34), transparent 62%),
+  radial-gradient(760px 520px at 58% 94%, rgba(120,186,226,.34), transparent 64%),
+  radial-gradient(520px 380px at 12% 92%, rgba(241,153,193,.20), transparent 62%),
+  #eef3f7}
+.login::before,.login::after{content:"";position:absolute;border-radius:50%;filter:blur(2px);pointer-events:none}
+.login::before{width:300px;height:300px;left:calc(50% - 300px);top:calc(50% - 250px);background:radial-gradient(circle at 35% 35%,rgba(241,153,193,.85),rgba(241,153,193,.25) 70%)}
+.login::after{width:260px;height:260px;left:calc(50% + 70px);top:calc(50% + 10px);background:radial-gradient(circle at 40% 40%,rgba(36,120,184,.75),rgba(36,120,184,.2) 70%)}
+.login-card{position:relative;z-index:1;width:100%;max-width:420px;padding:40px 36px 34px;border-radius:24px;
+  background:linear-gradient(160deg,rgba(255,255,255,.52),rgba(255,255,255,.26));
+  -webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);
+  border:1px solid rgba(255,255,255,.7);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.3),0 30px 70px rgba(24,60,92,.18)}
 .login-card h1{font-size:30px;letter-spacing:-.01em;margin-bottom:6px}
-.login-card .sub{font-size:13px;margin-bottom:10px}
-.login-card label{margin-top:16px}
-.login-card input{height:40px;background:rgba(255,255,255,.75)}
+.login-card .sub{font-size:13px;margin-bottom:10px;color:rgba(40,52,64,.7)}
+.login-card label{margin-top:16px;color:rgba(40,52,64,.75)}
+.login-card input{height:42px;background:rgba(255,255,255,.55)}
 .login-card .err{margin:16px 0 0}
 
 /* Sin backdrop-filter el vidrio sería ilegible: se vuelve casi blanco */
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  .glass,.side,.md,.stat,.panel,.pstep,.login-card{background:rgba(255,255,255,.94)}
+  .glass,.side,.md,.stat,.panel,.pstep,.login-card,.tw,.btn{background:rgba(255,255,255,.94)}
+  .btn.p,.btn.pk{background:var(--blue)}
 }
-@media (max-width:860px){.side{border-right:0;border-bottom:1px solid var(--glass-line)}}
+@media (max-width:860px){.side{border-right:0;border-bottom:1px solid var(--frost-line)}.login::before,.login::after{opacity:.6}}
