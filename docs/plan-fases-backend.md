@@ -168,7 +168,7 @@ La plataforma anterior hace cuatro cosas: el distribuidor crea el pedido, llega 
 | 2 | Precio e IVA | Hecho (Fase 2) | `cotizar_en()` listo para congelar en el pedido |
 | 3 | Pedidos, backend | Hecho (Fase 3) | Crear (precio, mínimo, reserva, idempotencia), preparar, despachar (parcial), entregar, cancelar, listar paginado con alcance, detalle |
 | 4 | Pedidos, pantallas | Hecho (Fase 3) | `nuevo` (carrito con `cotizar`), `pedido` (detalle y acciones), `preparar` (cola de bodega con lotes), lista con los dos ejes; `constants.js` sin `facturado` en el flujo logístico |
-| 5 | **Factura mínima** | Falta | Registrar el número de factura de Siigo de un pedido despachado → `estadoPago: facturado`. Es el paso "facturado" de hoy. La cartera completa (abonos, saldos) sigue en la Fase 7 |
+| 5 | **Factura mínima** | Hecho | `/facturas`: factura con consecutivo propio (`FV-n`), datos fiscales congelados, plazo y vencimiento, cola de salida hacia Siigo sin consumidor, número de Siigo registrado a mano, anular y volver a facturar. Pantalla imprimible. La conexión con Siigo y la cartera (abonos, saldos) siguen en la Fase 7 |
 | 6 | **Aviso de pedido nuevo** | Falta | Correo a tesorería y a la bodega del cliente al crear, y al cliente si el despacho fue parcial: cola `correos` + envío desde el worker. Se adelanta de la Fase 5 lo mínimo. Requiere la contraseña del correo **rotada** |
 | 7 | **Usuarios desde la pantalla** | Falta | Crear usuario con correo y clave temporal; hoy solo por consola. Los distribuidores migrados entran con su clave de siempre (se conserva el hash bcrypt) |
 | 8 | Migración (Fase 4) | Falta | Maestros, usuarios, listas, histórico de pedidos solo para consulta |
