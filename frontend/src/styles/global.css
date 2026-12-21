@@ -297,6 +297,9 @@ input:hover,select:hover,textarea:hover{background:rgba(255,255,255,.85);border-
 .tw input,.tw select{background:rgba(255,255,255,.9)}
 input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--ring);background:#fff}
 input[type=checkbox]{accent-color:var(--blue)}
+/* Sin flechitas en los campos numéricos: desentonan con el vidrio y se escribe más rápido */
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 input.mal{border-color:rgb(224,62,62);box-shadow:0 0 0 3px rgba(224,62,62,.15)}
 
 /* Desplegables: flecha propia y, donde el navegador lo permite, la lista también en vidrio */

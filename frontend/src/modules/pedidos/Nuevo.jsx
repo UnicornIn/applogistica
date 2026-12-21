@@ -47,7 +47,8 @@ export default function Nuevo({ c }){
   const malos = activos().filter(p => (cart[p.id] || 0) % multiplo(p));
   const disp = sku => L('disponible').find(d => d.bodega === cliente?.bodegaId && d.item === sku);
   const minimo = N(cliente?.pedidoMinimo);
-  const falta = cot && minimo ? Math.max(0, minimo - N(cot.subtotal)) : 0;
+  const conIva = !!cliente?.minimoIncluyeIva;
+  const falta = cot && minimo ? Math.max(0, minimo - N(conIva ? cot.total : cot.subtotal)) : 0;
 
   const enviar = async () => {
     if(!cot || enviando) return;
@@ -89,7 +90,7 @@ export default function Nuevo({ c }){
         <div><span>Total</span><b>{money(cot.total, cot.moneda)}</b></div>
       </div>}
       {malos.length > 0 && <div className="note bk">{malos.map(p => `${p.nombre} va de ${multiplo(p)} en ${multiplo(p)}`).join(' · ')}.</div>}
-      {falta > 0 && <div className="note">El pedido mínimo es {money(minimo, cot.moneda)} sin IVA: faltan {money(falta, cot.moneda)}.</div>}
+      {falta > 0 && <div className="note">El pedido mínimo es {money(minimo, cot.moneda)} {conIva ? 'con IVA' : 'sin IVA'}: faltan {money(falta, cot.moneda)}.</div>}
       <label htmlFor="nv-n">Nota para bodega (dirección)</label>
       <textarea id="nv-n" rows={2} placeholder={cliente.direccion ? `Si no escribes nada se entrega en ${cliente.direccion}` : 'Dirección de entrega e indicaciones para bodega'} value={S.cartNota || ''} onChange={e => { S.cartNota = e.target.value; bump(); }} />
       <div className="btns">

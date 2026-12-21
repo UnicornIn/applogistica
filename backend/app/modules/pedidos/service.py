@@ -225,14 +225,17 @@ class PedidosService:
                     precioVigente=cambios[0]["precioVigente"], moneda=cot.moneda, cambios=cambios,
                 )  # fmt: skip
 
-            # 2. Mínimo sobre el subtotal SIN impuesto, en la moneda del cliente (§5.4)
+            # 2. Mínimo en la moneda del cliente (§5.4). Por defecto sobre el subtotal
+            #    SIN impuesto; el cliente puede tenerlo configurado sobre el total con IVA
             minimo: Decimal | None = cliente.get("pedidoMinimo")
-            if minimo and cot.totales.subtotal < minimo:
+            con_iva = bool(cliente.get("minimoIncluyeIva"))
+            base = cot.totales.total if con_iva else cot.totales.subtotal
+            if minimo and base < minimo:
                 raise ErrorNegocio(
                     CodigoError.PEDIDO_MINIMO,
                     "El pedido no alcanza el mínimo de compra",
-                    minimo=minimo, subtotal=cot.totales.subtotal,
-                    faltante=minimo - cot.totales.subtotal, moneda=cot.moneda,
+                    minimo=minimo, subtotal=cot.totales.subtotal, total=cot.totales.total,
+                    conIva=con_iva, faltante=minimo - base, moneda=cot.moneda,
                 )  # fmt: skip
 
             # 3. Reserva atómica de cada producto (§6.3)

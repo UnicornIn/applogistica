@@ -68,6 +68,8 @@ class Cliente(Modelo):
     bodegaId: Id
     descuentoPct: Porcentaje = Decimal(0)
     pedidoMinimo: Monto | None = None
+    # False (por defecto): el mínimo se mide sin IVA. True: sobre el total con IVA
+    minimoIncluyeIva: bool = False
     # Por línea de producto (sin distinguir mayúsculas): {"Special": 12, "Men": 6}.
     # Vacío = cualquier cantidad
     multiplos: dict[

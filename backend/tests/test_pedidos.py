@@ -327,3 +327,17 @@ def test_multiplos_por_linea(api: TestClient, admin: H, db: Db) -> None:
     # Otro cliente sin múltiplos pide lo que quiera
     db.clientes.update_one({"_id": "cli-a"}, {"$set": {"pedidoMinimo": None}})
     assert pedir(api, admin, "cli-a", ("P1", 1)).status_code == 201
+
+
+def test_minimo_con_iva_si_el_cliente_lo_pide(api: TestClient, admin: H, db: Db) -> None:
+    # 15000 sin IVA = 17850 con IVA. Mínimo 17000: no pasa sin IVA, sí con IVA
+    db.clientes.update_one({"_id": "cli-a"}, {"$set": {"pedidoMinimo": D(17000)}})
+    r = pedir(api, admin, "cli-a", ("P1", 1), ("P2", 1))
+    assert r.status_code == 422 and r.json()["error"]["datos"]["conIva"] is False
+    r = api.patch("/clientes/cli-a", json={"minimoIncluyeIva": True}, headers=admin)
+    assert r.status_code == 200, r.text
+    assert pedir(api, admin, "cli-a", ("P1", 1), ("P2", 1)).status_code == 201
+    db.clientes.update_one({"_id": "cli-a"}, {"$set": {"pedidoMinimo": D(18000)}})
+    r = pedir(api, admin, "cli-a", ("P1", 1), ("P2", 1))
+    datos = r.json()["error"]["datos"]
+    assert (datos["conIva"], datos["faltante"]) == (True, 150)

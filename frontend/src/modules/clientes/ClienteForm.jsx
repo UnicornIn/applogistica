@@ -44,7 +44,7 @@ function Form({ x }){
     ev.preventDefault(); const e = ev.currentTarget.elements;
     const ex = x.id ? cli(x.id) : null;
     const base = ex ? Object.fromEntries(Object.entries(ex).filter(([k]) => k !== 'id')) : {};
-    const data = { ...base, nombre: e.nombre.value.trim(), tipo: e.tipo.value, nit: e.nit.value.trim(), ciudad: e.ciudad.value.trim(), direccion: e.direccion.value.trim(), contacto: e.contacto.value.trim(), telefono: e.telefono.value.trim(), email: e.email.value.trim(), bodegaId: e.bodegaId.value, descuento: N(e.descuento.value), pedidoMinimo: N(e.pedidoMinimo.value), moneda: e.moneda.value, aplicaIva: e.aplicaIva.checked, multiplos: Object.fromEntries(filas.map(f => [f.linea.trim(), Math.floor(N(f.n))]).filter(([l, n]) => l && n > 1)), activo: e.activo.checked, precios: ex?.precios || {}, creado: ex?.creado || Date.now() };
+    const data = { ...base, nombre: e.nombre.value.trim(), tipo: e.tipo.value, nit: e.nit.value.trim(), ciudad: e.ciudad.value.trim(), direccion: e.direccion.value.trim(), contacto: e.contacto.value.trim(), telefono: e.telefono.value.trim(), email: e.email.value.trim(), bodegaId: e.bodegaId.value, descuento: N(e.descuento.value), pedidoMinimo: N(e.pedidoMinimo.value), minimoIncluyeIva: e.minimoIva.value === 'con', moneda: e.moneda.value, aplicaIva: e.aplicaIva.checked, multiplos: Object.fromEntries(filas.map(f => [f.linea.trim(), Math.floor(N(f.n))]).filter(([l, n]) => l && n > 1)), activo: e.activo.checked, precios: ex?.precios || {}, creado: ex?.creado || Date.now() };
     const id = ex ? ex.id : safeId((data.nit || data.nombre) + '-' + Math.random().toString(36).slice(2, 5));
     if(await run(() => db.doc('clientes/' + id).set(data), ex ? 'Cliente actualizado.' : 'Cliente creado.')){ closeModal(); if(!ex) go('cliente', id, 'precios'); }
   };
@@ -67,7 +67,8 @@ function Form({ x }){
         <div><label htmlFor="cf-ds">Descuento general sobre PVP (%)</label><input id="cf-ds" type="number" min="0" max="100" step="0.1" name="descuento" defaultValue={v('descuento')} /></div>
         <div><label htmlFor="cf-mo">Moneda en que compra</label><select id="cf-mo" name="moneda" defaultValue={x.moneda || cfg().monedaPvp || 'COP'}>{Object.keys(cfg().monedas || { COP: {} }).map(m => <option key={m}>{m}</option>)}</select></div>
         <div><label className="inline" style={{ marginTop: 36 }}><input type="checkbox" name="aplicaIva" defaultChecked={x.aplicaIva !== false} /> Paga IVA</label></div>
-        <div><label htmlFor="cf-m">Pedido mínimo sin IVA, en su moneda</label><input id="cf-m" type="number" min="0" name="pedidoMinimo" defaultValue={v('pedidoMinimo')} /></div>
+        <div><label htmlFor="cf-m">Pedido mínimo, en su moneda</label><input id="cf-m" type="number" min="0" name="pedidoMinimo" defaultValue={v('pedidoMinimo')} placeholder="Sin mínimo" /></div>
+        <div><label htmlFor="cf-mi">El mínimo se mide</label><select id="cf-mi" name="minimoIva" defaultValue={x.minimoIncluyeIva ? 'con' : 'sin'}><option value="sin">Sin IVA (subtotal)</option><option value="con">Con IVA (total)</option></select></div>
       </div>
       <h3>Múltiplos por línea</h3>
       <p className="help">Si este distribuidor debe pedir una línea en cajas (por ejemplo Men de 6 en 6 y Special de 12 en 12), pon el número. Vacío o 1 = cualquier cantidad. Puedes agregar las líneas que quieras; se comparan sin importar mayúsculas.</p>
