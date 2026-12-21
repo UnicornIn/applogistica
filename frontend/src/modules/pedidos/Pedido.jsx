@@ -61,7 +61,7 @@ export default function Pedido({ c, param }){
   const m = p.moneda, mueve = MOVER.includes(c.rol), solicitada = p.cantidadSolicitada || {};
   const fecha = k => p.fechas?.[k] ? fdt(Date.parse(p.fechas[k])) : null;
   const kv = [
-    ['Cliente', cli(p.clienteId)?.nombre || p.clienteId], ['Bodega', bodName(p.bodegaId)],
+    ['Cliente', cli(p.clienteId)?.nombre || p.clienteNombre || p.clienteId], ['Bodega', bodName(p.bodegaId)],
     ['Recibido', fecha('recibido')], ['En preparación', fecha('preparacion')], ['Despachado', fecha('despachado')],
     ['Entregado', fecha('entregado')], ['Cancelado', fecha('cancelado')],
     ['Facturación', PAGO[p.estadoPago] || p.estadoPago], ['Dirección de entrega', p.direccionEntrega],
@@ -69,11 +69,11 @@ export default function Pedido({ c, param }){
   ].filter(([, v]) => v);
 
   return (<>
-    <Head t={p.id} sub={`${cli(p.clienteId)?.nombre || ''} · ${EST[p.estado] || p.estado}`} right={volver} />
+    <Head t={p.id} sub={`${cli(p.clienteId)?.nombre || p.clienteNombre || ''} · ${EST[p.estado] || p.estado}`} right={volver} />
     <Pipe estado={p.estado} big /> <EstChip e={p.estado} />
     <div className="kv" style={{ marginTop: 18 }}>
       {kv.map(([a, b]) => <div key={a}><span>{a}</span><b>{b}</b></div>)}
-      <div><span>Creado por</span><b><Uname id={p.creadoPor} /></b></div>
+      <div><span>Creado por</span><b>{p.creadoPorNombre || <Uname id={p.creadoPor} />}</b></div>
     </div>
     <h3>Productos</h3>
     <Table heads={['Producto', ['Cantidad', 'r'], [`Precio sin IVA (${m})`, 'r'], ['IVA', 'r'], ['Subtotal', 'r']]}

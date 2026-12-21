@@ -373,6 +373,10 @@ COLECCIONES: list[Coleccion] = [
             motivoCancelacion=TXT_O,
             notaDespacho=TXT_O,
             creadoPor=TXT,
+            # Nombres congelados: bodega no lee clientes ni usuarios, y el histórico
+            # tiene que mostrar a quién se le vendió aunque el cliente cambie de nombre
+            clienteNombre=TXT_O,
+            creadoPorNombre=TXT_O,
             actuandoComo=TXT_O,
             idempotencyKey=TXT_O,
             idLegado=TXT_O,

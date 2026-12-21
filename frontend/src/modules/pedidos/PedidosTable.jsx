@@ -9,7 +9,7 @@ export default function PedidosTable({ list, c }){
     rows={list.map(p => (
       <tr key={p.id} className="click" tabIndex={0} onClick={() => openPedido(p.id)} onKeyDown={e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openPedido(p.id); } }}>
         <td className="nowrap"><b>{p.id}</b><div className="sub">{(p.items || []).length} referencias</div></td>
-        {showCli && <td>{cli(p.clienteId)?.nombre || '—'}</td>}
+        {showCli && <td>{cli(p.clienteId)?.nombre || p.clienteNombre || '—'}</td>}
         <td className="nowrap">{fd(p.fechas?.recibido)}</td><td className="r">{money(p.total)}</td>
         <td><Pipe estado={p.estado} /><EstChip e={p.estado} /></td><td>{bodName(p.bodega)}</td>
       </tr>))} />;

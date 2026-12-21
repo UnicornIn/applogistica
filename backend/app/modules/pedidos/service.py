@@ -185,6 +185,7 @@ class PedidosService:
             return {
                 "_id": pedido_id,
                 "clienteId": cliente["_id"],
+                "clienteNombre": cliente.get("nombre"),
                 "bodegaId": bodega_id,
                 "estado": EstadoPedido.RECIBIDO.value,
                 "estadoPago": EstadoPago.SIN_FACTURAR.value,
@@ -198,6 +199,7 @@ class PedidosService:
                 "nota": datos.nota or None,
                 "direccionEntrega": datos.direccionEntrega or cliente.get("direccion"),
                 "creadoPor": ctx.usuario_id,
+                "creadoPorNombre": ctx.nombre,
                 "actuandoComo": ctx.actuando_como,
                 "idempotencyKey": clave_usuario,
                 "fechas": {"recibido": ahora},

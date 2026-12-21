@@ -7,3 +7,8 @@ __pycache__/
 .coverage
 htmlcov/
 .env
+
+# Datos de MongoDB local de desarrollo
+.mongo-local/
+# Accesos de prueba generados por `python -m app.db prueba`
+usuarios-prueba.local.md

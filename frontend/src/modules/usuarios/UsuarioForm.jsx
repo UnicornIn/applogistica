@@ -7,6 +7,8 @@ import { search } from '../../services/auth.js';
 import { safeId } from '../../lib/format.js';
 import { openModal, closeModal, toast, run } from '../../lib/ui.js';
 import { Uname } from '../../components/ui.jsx';
+import { MODO_SERVIDOR } from '../../services/api.js';
+import { openUsuarioServidor } from './UsuarioServidor.jsx';
 
 function Form({ id }){
   const u = L('usuarios').find(x => x.id === id) || {};
@@ -49,4 +51,4 @@ function Form({ id }){
     </form>
   );
 }
-export const openUsuario = id => openModal(id ? 'Acceso de usuario' : 'Agregar usuario', <Form id={id || ''} />);
+export const openUsuario = id => MODO_SERVIDOR ? openUsuarioServidor(id) : openModal(id ? 'Acceso de usuario' : 'Agregar usuario', <Form id={id || ''} />);

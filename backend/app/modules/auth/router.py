@@ -6,7 +6,7 @@ from fastapi import APIRouter, Cookie, Response, status
 from app.core.contexto import Contexto
 from app.core.deps import IpDep, SettingsDep
 from app.modules.auth.deps import AuthServiceDep, ContextoDep
-from app.modules.auth.schemas import LoginEntrada, SesionSalida, Yo
+from app.modules.auth.schemas import CambioClave, ClaveAsignada, LoginEntrada, SesionSalida, Yo
 from app.modules.auth.service import Sesion
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -85,6 +85,23 @@ async def cerrar(
     respuesta.delete_cookie(
         COOKIE, path=RUTA_COOKIE, httponly=True, secure=settings.cookie_segura, samesite="strict"
     )
+
+
+@router.post("/clave", status_code=status.HTTP_204_NO_CONTENT)
+async def cambiar_clave(
+    entrada: CambioClave,
+    ctx: ContextoDep,
+    servicio: AuthServiceDep,
+    rf_renovacion: str | None = Cookie(default=None),
+) -> None:
+    await servicio.cambiar_clave(ctx, entrada.actual, entrada.nueva, rf_renovacion)
+
+
+@router.post("/usuarios/{usuario_id}/clave", status_code=status.HTTP_204_NO_CONTENT)
+async def asignar_clave(
+    usuario_id: str, entrada: ClaveAsignada, ctx: ContextoDep, servicio: AuthServiceDep
+) -> None:
+    await servicio.asignar_clave(ctx, usuario_id, entrada.clave)
 
 
 @router.get("/me")

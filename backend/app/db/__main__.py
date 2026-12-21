@@ -4,6 +4,7 @@
     uv run python -m app.db semilla                    config/general, permisos y roles
     uv run python -m app.db superadmin --email X --nombre "Y"
     uv run python -m app.db clave --email X            fija la contraseña de un usuario
+    uv run python -m app.db prueba                     datos y usuarios de prueba (no en producción)
 
 Las contraseñas se piden por consola sin mostrarse; nunca van como argumento,
 para que no queden en el historial de la terminal.
@@ -123,6 +124,15 @@ async def clave(mongo: Mongo, args: argparse.Namespace) -> None:
     print(f"Contraseña de {email} actualizada; se cerraron las sesiones abiertas")
 
 
+async def prueba(mongo: Mongo, _: argparse.Namespace) -> None:
+    if get_settings().entorno == "produccion":
+        sys.exit("Los datos de prueba no se cargan en producción")
+    from app.db.prueba import preparar
+
+    archivo = await preparar(mongo)
+    print(f"Datos y usuarios de prueba listos. Accesos en {archivo}")
+
+
 async def _main(args: argparse.Namespace) -> None:
     mongo = Mongo(get_settings())
     try:
@@ -143,6 +153,7 @@ def main() -> None:
     p = sub.add_parser("clave")
     p.add_argument("--email", required=True)
     p.set_defaults(tarea=clave)
+    sub.add_parser("prueba").set_defaults(tarea=prueba)
     asyncio.run(_main(parser.parse_args()))
 
 

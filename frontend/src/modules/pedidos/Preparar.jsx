@@ -10,7 +10,7 @@ function Cola({ list, fecha }){
   return <Table heads={['Pedido', 'Cliente', 'Fecha', ['Referencias', 'r'], ['Unidades', 'r'], 'Estado', 'Bodega']}
     rows={list.map(p => (
       <tr key={p.id} className="click" tabIndex={0} onClick={() => openPedido(p.id)} onKeyDown={e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openPedido(p.id); } }}>
-        <td className="nowrap"><b>{p.id}</b></td><td>{cli(p.clienteId)?.nombre || '—'}</td><td className="nowrap">{fdt(p.fechas?.[fecha])}</td>
+        <td className="nowrap"><b>{p.id}</b></td><td>{cli(p.clienteId)?.nombre || p.clienteNombre || '—'}</td><td className="nowrap">{fdt(p.fechas?.[fecha])}</td>
         <td className="r">{(p.items || []).length}</td><td className="r">{(p.items || []).reduce((s, i) => s + (i.cant || 0), 0)}</td>
         <td><EstChip e={p.estado} /></td><td>{bodName(p.bodega)}</td>
       </tr>))} />;

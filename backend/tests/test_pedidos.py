@@ -94,6 +94,7 @@ def test_crear_congela_precio_iva_y_reserva(api: TestClient, admin: H, db: Db) -
     assert sum(i["subtotalLinea"] for i in p["items"]) == p["subtotal"]
     assert all(i["origenPrecio"] == "pvp" and i["nombreSnapshot"] for i in p["items"])
     assert "idempotencyKey" not in p
+    assert p["clienteNombre"] == "A" and p["creadoPorNombre"]
     assert disp(db, "P1") == (26, 2, 24) and disp(db, "P2") == (10, 1, 9)
 
     # Cambiar la tarifa después no toca el pedido; cambiar aplicaIva sí cambia el próximo

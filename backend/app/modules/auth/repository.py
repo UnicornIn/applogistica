@@ -76,5 +76,16 @@ class AuthRepository:
     async def sesion(self, token_hash: str) -> Doc | None:
         return await self.db.sesiones.find_one({"_id": token_hash})
 
+    async def guardar_clave(self, usuario_id: str, password_hash: str) -> None:
+        await self.db.usuarios.update_one(
+            {"_id": usuario_id}, {"$set": {"passwordHash": password_hash}}
+        )
+
+    async def revocar_sesiones(self, usuario_id: str, excepto_familia: str | None = None) -> None:
+        filtro: Doc = {"usuarioId": usuario_id}
+        if excepto_familia:
+            filtro["familia"] = {"$ne": excepto_familia}
+        await self.db.sesiones.update_many(filtro, {"$set": {"revocada": True}})
+
     async def revocar_familia(self, familia: str) -> None:
         await self.db.sesiones.update_many({"familia": familia}, {"$set": {"revocada": True}})

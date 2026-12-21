@@ -84,3 +84,25 @@ def test_esquema_rehace_un_indice_que_cambio(db: Db, settings: Settings) -> None
     indice = db.pedidos.index_information()["creadoEn"]
     assert indice["key"] == [("creadoEn", -1), ("_id", -1)]
     assert not any("rehechos" in r for r in asyncio.run(_aplicar()))
+
+
+def test_datos_de_prueba_idempotentes(db: Db, settings: Settings, tmp_path: Any) -> None:
+    from app.db.prueba import USUARIOS, preparar
+    from app.modules.inventario.conciliacion import conciliar
+
+    archivo = tmp_path / "accesos.md"
+
+    async def _correr() -> Any:
+        mongo = Mongo(settings)
+        try:
+            await preparar(mongo, archivo)
+            await preparar(mongo, archivo)
+            return await conciliar(mongo.db)
+        finally:
+            await mongo.cerrar()
+
+    assert asyncio.run(_correr())["ok"] is True
+    assert db.usuarios.count_documents({"email": {"$regex": "@rizos.test$"}}) == len(USUARIOS)
+    assert db.movimientos.count_documents({}) == 2  # una carga por bodega, no dos
+    texto = archivo.read_text(encoding="utf-8")
+    assert texto.count("@rizos.test |") == len(USUARIOS)

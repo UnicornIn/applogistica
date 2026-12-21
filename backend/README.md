@@ -28,6 +28,16 @@ La contraseña se pide por consola y no se muestra. `python -m app.db clave --em
 
 Los valores iniciales (bodegas, monedas, moneda del PVP, IVA por defecto, roles) están en `semilla/*.json`: son datos, no código. Sobre una base que ya existe, `semilla` actualiza permisos y roles de sistema y **agrega** a `config/general` los campos nuevos de la semilla sin tocar los que ya tienen valor.
 
+### Datos y usuarios de prueba (solo desarrollo)
+
+```powershell
+uv run python -m app.db prueba
+```
+
+Crea un segundo cliente, productos con stock cargado por el inventario real y un usuario por rol (`@rizos.test`). Las contraseñas se generan en cada ejecución y quedan en `backend/usuarios-prueba.local.md`, que git ignora. Se niega a correr con `ENTORNO=produccion`.
+
+En local, los datos de Mongo viven en `backend/.mongo-local/` (ignorada por git). La configuración `mongo` de `.claude/launch.json` lo arranca como replica set.
+
 Mongo **debe ser replica set**: las transacciones lo exigen. Atlas ya lo es; en local, `mongod --replSet rs0` y `rs.initiate()`.
 
 ## Calidad
