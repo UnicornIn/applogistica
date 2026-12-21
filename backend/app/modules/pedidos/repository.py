@@ -36,6 +36,17 @@ class PedidosRepository:
             return_document=ReturnDocument.AFTER,
         )
 
+    async def cambiar_pago_si(
+        self, pedido_id: str, condicion: Doc, cambios: Doc, s: AsyncClientSession
+    ) -> Doc | None:
+        """Como `cambiar_si`, pero sobre el eje de facturación."""
+        return await self.db.pedidos.find_one_and_update(
+            {"_id": pedido_id, **condicion},
+            {"$set": cambios, "$inc": {"version": 1}},
+            session=s,
+            return_document=ReturnDocument.AFTER,
+        )
+
     async def listar(
         self, filtro: Doc, antes: tuple[datetime, str] | None, limite: int
     ) -> list[Doc]:

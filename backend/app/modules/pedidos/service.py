@@ -274,6 +274,40 @@ class PedidosService:
                     sku=item.sku, linea=linea, multiplo=m, cant=item.cant,
                 )  # fmt: skip
 
+    # ── facturación (la llama el módulo de facturas) ───────────────────────
+
+    async def para_facturar(self, ctx: Contexto, pedido_id: str, s: AsyncClientSession) -> Doc:
+        """El pedido, si quien factura lo ve. No exige `pedidos.ver`: el permiso de
+        facturar ya lo validó el módulo de facturas."""
+        return self._visible(ctx, await self.repo.pedido(pedido_id, s), pedido_id)
+
+    async def marcar_facturado(
+        self, s: AsyncClientSession, pedido_id: str, factura_id: str
+    ) -> Doc | None:
+        """Solo un pedido que ya salió y sigue sin facturar. None si otro lo facturó
+        primero o si cambió de estado entre la lectura y la escritura."""
+        return await self.repo.cambiar_pago_si(
+            pedido_id,
+            {
+                "estado": {"$in": [EstadoPedido.DESPACHADO.value, EstadoPedido.ENTREGADO.value]},
+                "estadoPago": EstadoPago.SIN_FACTURAR.value,
+            },
+            {"estadoPago": EstadoPago.FACTURADO.value, "facturaId": factura_id,
+             "fechas.facturado": datetime.now(UTC)},
+            s,
+        )  # fmt: skip
+
+    async def desmarcar_facturado(
+        self, s: AsyncClientSession, pedido_id: str, factura_id: str
+    ) -> Doc | None:
+        """Al anular la factura el pedido vuelve a quedar por facturar."""
+        return await self.repo.cambiar_pago_si(
+            pedido_id,
+            {"facturaId": factura_id, "estadoPago": EstadoPago.FACTURADO.value},
+            {"estadoPago": EstadoPago.SIN_FACTURAR.value, "facturaId": None},
+            s,
+        )
+
     # ── transiciones ────────────────────────────────────────────────────────
 
     async def _para_mover(self, ctx: Contexto, pedido_id: str, accion: str) -> Doc:

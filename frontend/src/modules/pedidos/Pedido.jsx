@@ -1,14 +1,14 @@
 /* Detalle del pedido (§3.5e): líneas con precio e IVA congelados, los tres totales juntos,
    lotes despachados, avisos al cliente y las acciones que permite su estado. */
 import { useEffect, useState } from 'react';
-import { S } from '../../lib/store.js';
 import { cli, bodName } from '../../lib/data.js';
-import { EST, PAGO } from '../../lib/constants.js';
+import { EST, PAGO, porFacturar } from '../../lib/constants.js';
 import { N, money, fdt } from '../../lib/format.js';
-import { go, run } from '../../lib/ui.js';
+import { run, openFactura, volver as regresar } from '../../lib/ui.js';
 import { Head, Table, Empty, Pipe, EstChip, Uname } from '../../components/ui.jsx';
 import { MODO_SERVIDOR } from '../../services/api.js';
 import * as pedidos from '../../services/pedidos.js';
+import * as facturas from '../../services/facturas.js';
 
 const MOVER = ['admin', 'bodega'];
 /* Bodega sabe cuándo salió el pedido, no cuándo llegó: la entrega la confirma quien la ve. */
@@ -34,6 +34,22 @@ function Despachar({ p, listo }){
   </div>);
 }
 
+const FACTURA = ['admin', 'facturacion'];
+
+/* Genera la factura con lo que salió de bodega y abre la factura para imprimirla o emitirla. */
+function Facturar({ p }){
+  const [obs, setObs] = useState('');
+  const enviar = async () => { let f; if(await run(async () => { f = await facturas.crear(p.id, obs.trim()); }, 'Factura generada.')) openFactura(f.id); };
+  return (<div className="card" style={{ marginTop: 18 }}>
+    <h3 style={{ marginTop: 0 }}>Facturar</h3>
+    <p className="help">Se factura lo que salió de bodega, con los precios e IVA del pedido y los datos fiscales que tenga hoy el cliente. El número es el consecutivo interno; el de Siigo se anota después en la factura.</p>
+    <div className="grid2" style={{ alignItems: 'end' }}>
+      <div><label htmlFor="fc-o">Observaciones (opcional)</label><input id="fc-o" value={obs} onChange={e => setObs(e.target.value)} /></div>
+      <div className="btns"><button className="btn pk" onClick={enviar}>Generar factura</button></div>
+    </div>
+  </div>);
+}
+
 function Cancelar({ p, listo }){
   const [motivo, setMotivo] = useState('');
   const enviar = async () => { if(await run(() => pedidos.cancelar(p.id, motivo.trim()), 'Pedido cancelado. El stock apartado quedó libre.')) listo(); };
@@ -54,7 +70,7 @@ export default function Pedido({ c, param }){
     return () => { vivo = false; };
   }, [param, vuelta]);
 
-  const volver = <button className="btn" onClick={() => go(S.back || 'pedidos')}>Volver</button>;
+  const volver = <button className="btn" onClick={() => regresar('pedidos')}>Volver</button>;
   if(!MODO_SERVIDOR) return <><Head t="Pedido" right={volver} /><div className="note bk">El detalle de pedidos necesita el servidor.</div></>;
   if(error) return <><Head t="Pedido" right={volver} /><div className="note bk">{error}</div></>;
   if(!p || p.id !== param) return <><Head t="Pedido" right={volver} /><p className="sub">Cargando…</p></>;
@@ -66,7 +82,8 @@ export default function Pedido({ c, param }){
     ['Cliente', cli(p.clienteId)?.nombre || p.clienteNombre || p.clienteId], ['Bodega', bodName(p.bodegaId)],
     ['Recibido', fecha('recibido')], ['En preparación', fecha('preparacion')], ['Despachado', fecha('despachado')],
     ['Entregado', fecha('entregado')], ['Cancelado', fecha('cancelado')],
-    ['Facturación', PAGO[p.estadoPago] || p.estadoPago], ['Dirección de entrega', p.direccionEntrega],
+    ['Facturación', PAGO[p.estadoPago] || p.estadoPago],
+    ['Factura', p.facturaId && <a key="f" href="#" onClick={ev => { ev.preventDefault(); openFactura(p.facturaId); }}>{p.facturaId}</a>], ['Dirección de entrega', p.direccionEntrega],
     ['Nota', p.nota], ['Nota del despacho', p.notaDespacho], ['Motivo de cancelación', p.motivoCancelacion],
   ].filter(([, v]) => v);
 
@@ -98,6 +115,7 @@ export default function Pedido({ c, param }){
     {mueve && ['recibido', 'preparacion'].includes(p.estado) && <Despachar key={p.version} p={p} listo={listo} />}
     {ENTREGA[c.rol] && p.estado === 'despachado' && <div className="btns" style={{ justifyContent: 'flex-start' }}>
       <button className="btn pk" onClick={async () => { if(await run(() => pedidos.entregar(p.id), 'Pedido entregado.')) listo(); }}>{ENTREGA[c.rol]}</button></div>}
+    {FACTURA.includes(c.rol) && porFacturar(p) && <Facturar p={p} />}
     {c.rol === 'admin' && ['recibido', 'preparacion'].includes(p.estado) && <Cancelar p={p} listo={listo} />}
     {!p.items.length && <Empty>Sin productos.</Empty>}
   </>);

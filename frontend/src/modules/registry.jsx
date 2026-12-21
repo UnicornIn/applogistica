@@ -10,6 +10,7 @@ import Plan from './produccion/Plan.jsx';
 import Produccion from './produccion/Produccion.jsx';
 import Calidad from './produccion/Calidad.jsx';
 import Facturacion from './facturacion/Facturacion.jsx';
+import Factura from './facturacion/Factura.jsx';
 import Clientes from './clientes/Clientes.jsx';
 import Cliente from './clientes/Cliente.jsx';
 import Catalogo from './catalogo/Catalogo.jsx';
@@ -38,6 +39,7 @@ const MODULES = {
   produccion: Produccion,
   calidad: Calidad,
   facturacion: Facturacion,
+  factura: Factura,
   clientes: Clientes,
   cliente: Cliente,
   catalogo: Catalogo,

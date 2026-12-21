@@ -94,6 +94,19 @@ class EstadoFactura(StrEnum):
     ANULADA = "anulada"
 
 
+class FormaPago(StrEnum):
+    CONTADO = "contado"
+    CREDITO = "credito"
+
+
+class EstadoSiigo(StrEnum):
+    """Dónde está la factura respecto a Siigo. `pendiente`: generada aquí, falta
+    emitirla allá (a mano o por la integración). `emitida`: ya tiene número DIAN."""
+
+    PENDIENTE = "pendiente"
+    EMITIDA = "emitida"
+
+
 class EstadoAbono(StrEnum):
     PENDIENTE = "pendiente"
     CONFIRMADO = "confirmado"

@@ -82,7 +82,7 @@ PROTEGIDAS = frozenset(
         "devoluciones", "producciones", "facturas", "abonos", "comprobantes",
         "colaSalida", "auditoria", "precioCambios", "sesiones", "intentosLogin",
         "idempotencia", "permisos", "correos", "conciliaciones",
-        "listasPrecio", "clienteListas", "candados",
+        "listasPrecio", "clienteListas", "candados", "contadores",
     }
 )  # fmt: skip
 

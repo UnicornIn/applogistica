@@ -36,6 +36,10 @@ CLIENTES: list[dict[str, Any]] = [
         "ciudad": "Guarne", "direccion": "Calle de prueba 1", "bodegaId": "gua", "moneda": "COP",
         "aplicaIva": True, "descuentoPct": Decimal(5), "pedidoMinimo": Decimal(100000),
         "email": f"compras.guarne@{DOMINIO}",
+        # Datos fiscales completos: con él se prueba facturar. Visage no los tiene a
+        # propósito, para ver el aviso de lo que falta
+        "tipoDocumento": "NIT", "nit": "900000002", "digitoVerificacion": "1",
+        "razonSocial": "Distribuidora Prueba Guarne S.A.S.", "plazoDias": 30,
     },
 ]  # fmt: skip
 

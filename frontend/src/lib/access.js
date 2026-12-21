@@ -28,7 +28,7 @@ export const NAV = {
   facturacion:[[null,[['facturacion','Por facturar'],['pedidos','Pedidos'],['devoluciones','Devoluciones']]]]
 };
 export const navViews = rol => (NAV[rol]||[]).flatMap(g=>g[1].map(x=>x[0]));
-export const EXTRA = {admin:['cliente','pedido'], facturacion:['cliente','pedido'], distribuidor:['pedido'], bodega:['pedido'], planta:[], calidad:[]};
+export const EXTRA = {admin:['cliente','pedido','factura'], facturacion:['cliente','pedido','factura'], distribuidor:['pedido','factura'], bodega:['pedido'], planta:[], calidad:[]};
 
 export function badge(v, c){
   const P = L('pedidos'), D = L('devoluciones');

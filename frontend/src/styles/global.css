@@ -384,3 +384,25 @@ option{background:#fff;color:var(--text)}
   .btn.p,.btn.pk{background:var(--blue)}
 }
 @media (max-width:860px){.side{border-right:0;border-bottom:1px solid var(--frost-line)}.login::before,.login::after{opacity:.4}}
+
+/* ── Factura ─────────────────────────────────────────────────────────────── */
+.fac-hoja{margin-top:8px}
+.fac-cab{display:flex;justify-content:space-between;gap:24px;align-items:flex-start;padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid rgba(36,120,184,.18)}
+.fac-emisor{font-size:18px}
+.fac-num{text-align:right}
+.fac-num b{display:block;font-size:22px;letter-spacing:.3px;color:#2478B8}
+.fac-cufe{max-width:280px;word-break:break-all}
+.fac-pie{margin-top:16px}
+
+/* Imprimir o guardar en PDF: solo la hoja, sin menú, fondos ni acciones */
+@media print{
+  @page{margin:14mm}
+  body,html{background:#fff !important}
+  body::before,body::after,.side,.preview,#toast,.no-print,.login-bg{display:none !important}
+  .shell{display:block !important}
+  .main{padding:0 !important;margin:0 !important;max-width:none !important}
+  .factura .ph{display:none !important}
+  .card,.tbl,table{box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;background:#fff !important;border-color:#ccc !important}
+  .fac-hoja{border:0 !important;padding:0 !important}
+  a{color:inherit;text-decoration:none}
+}

@@ -4,6 +4,8 @@ import { N, safeId } from '../../lib/format.js';
 import { run } from '../../lib/ui.js';
 import { Head, Table } from '../../components/ui.jsx';
 
+const EMPRESA = [['razonSocial', 'Razón social'], ['nit', 'NIT'], ['direccion', 'Dirección'], ['ciudad', 'Ciudad'], ['telefono', 'Teléfono'], ['email', 'Correo']];
+
 export default function Configuracion(){
   const g = cfg(), B = bodegas();
   const submit = async ev => {
@@ -12,11 +14,12 @@ export default function Configuracion(){
     const nn = e.bn_new.value.trim();
     if(nn) lista.push({ id: safeId(nn.toLowerCase()).slice(0, 40) + '-' + Math.random().toString(36).slice(2, 5), nombre: nn, tieneInsumos: e.bi_new.checked });
     const { id, ...rest } = g;
-    await run(() => db.doc('config/general').set({ ...rest, bodegas: lista, bodegaPlanta: e.bodegaPlanta.value, bodegaWeb: e.bodegaWeb.value, correoFacturacion: e.correoFacturacion.value.trim(), objetivoDias: N(e.objetivoDias.value) || 45 }), 'Configuración guardada.');
+    await run(() => db.doc('config/general').set({ ...rest, bodegas: lista, bodegaPlanta: e.bodegaPlanta.value, bodegaWeb: e.bodegaWeb.value, correoFacturacion: e.correoFacturacion.value.trim(), objetivoDias: N(e.objetivoDias.value) || 45,
+      empresa: Object.fromEntries(EMPRESA.map(([k]) => [k, e['em_' + k].value.trim() || null])), prefijoFactura: e.prefijoFactura.value.trim().toUpperCase() || null }), 'Configuración guardada.');
   };
   const opciones = B.map(b => <option key={b.id} value={b.id}>{b.nombre}</option>);
   return (<>
-    <Head t="Configuración" sub="Bodegas, correo de facturación y parámetros de planeación." />
+    <Head t="Configuración" sub="Bodegas, datos para facturar y parámetros de planeación." />
     {/* key: al guardar, el formulario se reinicia (limpia el campo de nueva bodega) */}
     <form key={JSON.stringify(g)} onSubmit={submit}>
       <h3>Bodegas</h3>
@@ -36,6 +39,12 @@ export default function Configuracion(){
           <div className="help">De aquí se descuentan las ventas de Shopify.</div></div>
         <div><label htmlFor="cg-e">Correo de tesorería para facturar</label><input id="cg-e" type="email" name="correoFacturacion" defaultValue={g.correoFacturacion || ''} placeholder="tesoreria@rizosfelices.co" /></div>
         <div><label htmlFor="cg-o">Días de cobertura objetivo</label><input id="cg-o" type="number" min="7" name="objetivoDias" defaultValue={g.objetivoDias || 45} /><div className="help">Cuántos días de venta debe cubrir el inventario.</div></div>
+      </div>
+      <h3>Datos de la empresa en la factura</h3>
+      <div className="grid3">
+        {EMPRESA.map(([k, t]) => <div key={k}><label htmlFor={'em-' + k}>{t}</label><input id={'em-' + k} name={'em_' + k} defaultValue={g.empresa?.[k] || ''} /></div>)}
+        <div><label htmlFor="cg-pf">Prefijo de las facturas</label><input id="cg-pf" name="prefijoFactura" defaultValue={g.prefijoFactura || ''} placeholder="FV" maxLength={6} pattern="[A-Za-z]{1,6}" />
+          <div className="help">Solo letras. Cambiarlo empieza otra numeración desde 1.</div></div>
       </div>
       <div className="btns"><button className="btn pk" type="submit">Guardar configuración</button></div>
     </form>

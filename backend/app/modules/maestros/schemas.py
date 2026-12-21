@@ -70,6 +70,8 @@ class Cliente(Modelo):
     pedidoMinimo: Monto | None = None
     # False (por defecto): el mínimo se mide sin IVA. True: sobre el total con IVA
     minimoIncluyeIva: bool = False
+    # Días para pagar la factura. 0 = de contado
+    plazoDias: Annotated[int, Field(ge=0, le=365)] = 0
     # Por línea de producto (sin distinguir mayúsculas): {"Special": 12, "Men": 6}.
     # Vacío = cualquier cantidad
     multiplos: dict[
@@ -133,6 +135,18 @@ class Moneda(BaseModel):
     escala: Annotated[int, Field(ge=0, le=4)]
 
 
+class Empresa(BaseModel):
+    """El emisor que se imprime en la factura."""
+
+    model_config = ConfigDict(extra="forbid")
+    razonSocial: TextoOpc = None
+    nit: TextoOpc = None
+    direccion: TextoOpc = None
+    ciudad: TextoOpc = None
+    telefono: TextoOpc = None
+    email: TextoOpc = None
+
+
 class Config(Modelo):
     bodegas: list[Bodega] = Field(min_length=1)
     bodegaPlanta: Id | None = None
@@ -144,3 +158,5 @@ class Config(Modelo):
     monedaPvp: Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}$")] | None = None
     ivaPctPorDefecto: Porcentaje
     modulos: dict[Id, bool] = Field(default_factory=dict)
+    empresa: Empresa | None = None
+    prefijoFactura: Annotated[str, StringConstraints(pattern=r"^[A-Z]{1,6}$")] | None = None

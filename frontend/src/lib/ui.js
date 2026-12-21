@@ -29,4 +29,8 @@ export function errMsg(e){
 }
 export async function run(fn, ok){ try{ await fn(); if(ok) toast(ok); return true; }catch(err){ console.error(err); toast(errMsg(err), true); return false; } }
 export const go = (v, param = null, tab = null) => { S.view = v; S.param = param; S.tab = tab; S.modal = null; window.scrollTo(0, 0); bump(); };
-export const openPedido = id => { if(S.view !== 'pedido') S.back = S.view; go('pedido', id); };
+/* Recuerda de dónde se vino (vista y su parámetro) para que Volver regrese ahí. */
+const abrir = (v, id) => { if(S.view !== v){ S.back = S.view; S.backParam = S.param; } go(v, id); };
+export const openPedido = id => abrir('pedido', id);
+export const openFactura = id => abrir('factura', id);
+export const volver = def => go(S.back || def, S.back ? S.backParam : null);
