@@ -7,14 +7,14 @@
   {
     "_id": "distribuidor", "nombre": "Distribuidor", "esSistema": true,
     "restringeClientes": true, "restringeBodegas": false,
-    "permisos": ["inicio.ver", "pedidos.ver", "pedidos.crear", "catalogo.ver", "clientes.ver",
+    "permisos": ["inicio.ver", "pedidos.ver", "pedidos.crear", "pedidos.entregar", "catalogo.ver", "clientes.ver",
                  "devoluciones.ver", "devoluciones.solicitar", "abonos.ver", "abonos.registrar",
                  "facturas.ver"]
   },
   {
     "_id": "bodega", "nombre": "Bodega", "esSistema": true,
     "restringeClientes": false, "restringeBodegas": true,
-    "permisos": ["inicio.ver", "pedidos.ver", "pedidos.despachar", "pedidos.entregar", "inventario.ver",
+    "permisos": ["inicio.ver", "pedidos.ver", "pedidos.despachar", "inventario.ver",
                  "inventario.ajustar", "inventario.entrada_insumos", "catalogo.ver", "insumos.ver",
                  "traslados.ver", "traslados.despachar", "traslados.recibir",
                  "devoluciones.ver", "devoluciones.recibir", "kardex.ver"]

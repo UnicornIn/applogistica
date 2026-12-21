@@ -1,5 +1,6 @@
 /* Cola de bodega: pedidos por preparar y despachar, el más antiguo primero, y los
-   despachados que faltan por entregar. El despacho por lote se hace en el detalle. */
+   despachados en camino (la entrega la confirman administración o el distribuidor).
+   El despacho por lote se hace en el detalle. */
 import { L, cli, bodName } from '../../lib/data.js';
 import { ACTIVE, EST } from '../../lib/constants.js';
 import { fdt } from '../../lib/format.js';
@@ -24,7 +25,8 @@ export default function Preparar({ c }){
   return (<>
     <Head t="Pedidos por despachar" sub={c.bodegaId ? `Bodega ${bodName(c.bodegaId)}. El más antiguo primero.` : 'Todas las bodegas. El más antiguo primero.'} />
     {porDespachar.length ? <Cola list={porDespachar} fecha="recibido" /> : <Empty>No hay pedidos esperando despacho.</Empty>}
-    <h3>{EST.despachado}s por entregar</h3>
+    <h3>En camino</h3>
+    <p className="sub">Despachados. La entrega la confirman administración o el distribuidor.</p>
     {porEntregar.length ? <Cola list={porEntregar} fecha="despachado" /> : <Empty>Nada en camino.</Empty>}
   </>);
 }

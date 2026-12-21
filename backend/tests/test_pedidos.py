@@ -285,6 +285,13 @@ def test_distribuidor_y_bodega_ven_y_hacen_solo_lo_suyo(
     r = api.post(f"/pedidos/{propio['id']}/despachar", json={}, headers=bodega_med)
     assert r.status_code == 200
 
+    # Bodega despacha pero no confirma la entrega; el distribuidor sí, solo la suya
+    assert api.post(f"/pedidos/{propio['id']}/entregar", headers=bodega_med).status_code == 403
+    r = api.post(f"/pedidos/{propio['id']}/entregar", headers=dist)
+    assert r.json()["estado"] == "entregado"
+    api.post(f"/pedidos/{ajeno['id']}/despachar", json={}, headers=admin)
+    assert api.post(f"/pedidos/{ajeno['id']}/entregar", headers=dist).status_code == 404
+
 
 def test_listado_filtrado_y_paginado(api: TestClient, admin: H) -> None:
     ids = [crear(api, admin, "cli-b", ("P2", 1))["id"] for _ in range(5)]

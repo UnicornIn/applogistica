@@ -11,6 +11,8 @@ import { MODO_SERVIDOR } from '../../services/api.js';
 import * as pedidos from '../../services/pedidos.js';
 
 const MOVER = ['admin', 'bodega'];
+/* Bodega sabe cuándo salió el pedido, no cuándo llegó: la entrega la confirma quien la ve. */
+const ENTREGA = { admin: 'Marcar como entregado', distribuidor: 'Recibí mi pedido' };
 
 function Despachar({ p, listo }){
   const [cants, setCants] = useState(() => Object.fromEntries(p.items.map(i => [i.sku, i.cant])));
@@ -94,8 +96,8 @@ export default function Pedido({ c, param }){
     {mueve && p.estado === 'recibido' && <div className="btns" style={{ justifyContent: 'flex-start' }}>
       <button className="btn" onClick={async () => { if(await run(() => pedidos.preparar(p.id), 'Pedido en preparación.')) listo(); }}>Empezar a preparar</button></div>}
     {mueve && ['recibido', 'preparacion'].includes(p.estado) && <Despachar key={p.version} p={p} listo={listo} />}
-    {mueve && p.estado === 'despachado' && <div className="btns" style={{ justifyContent: 'flex-start' }}>
-      <button className="btn pk" onClick={async () => { if(await run(() => pedidos.entregar(p.id), 'Pedido entregado.')) listo(); }}>Marcar como entregado</button></div>}
+    {ENTREGA[c.rol] && p.estado === 'despachado' && <div className="btns" style={{ justifyContent: 'flex-start' }}>
+      <button className="btn pk" onClick={async () => { if(await run(() => pedidos.entregar(p.id), 'Pedido entregado.')) listo(); }}>{ENTREGA[c.rol]}</button></div>}
     {c.rol === 'admin' && ['recibido', 'preparacion'].includes(p.estado) && <Cancelar p={p} listo={listo} />}
     {!p.items.length && <Empty>Sin productos.</Empty>}
   </>);
