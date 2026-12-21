@@ -1,21 +1,50 @@
-import { S } from '../../lib/store.js';
+import { useState } from 'react';
 import { TIPOS_CLI } from '../../lib/constants.js';
 import { L, cli, bodegas, cfg } from '../../lib/data.js';
-
-/* Líneas del catálogo sin repetir por mayúsculas: "SPECIAL" y "Special" son la misma. */
-const lineas = () => [...new Map(L('productos').filter(p => p.linea).map(p => [p.linea.trim().toLowerCase(), p.linea.trim()])).values()].sort((a, b) => a.localeCompare(b));
 import { db } from '../../services/db.js';
 import { N, safeId } from '../../lib/format.js';
 import { openModal, closeModal, run, go } from '../../lib/ui.js';
 
+/* Líneas del catálogo sin repetir por mayúsculas: "SPECIAL" y "Special" son la misma. */
+const lineas = () => [...new Map(L('productos').filter(p => p.linea).map(p => [p.linea.trim().toLowerCase(), p.linea.trim()])).values()].sort((a, b) => a.localeCompare(b));
+
+/* Filas iniciales: lo que ya tiene el cliente y, debajo, las líneas del catálogo sin configurar. */
+function filasIniciales(multiplos){
+  const filas = Object.entries(multiplos || {}).map(([linea, n]) => ({ linea, n: String(n) }));
+  const usadas = new Set(filas.map(f => f.linea.trim().toLowerCase()));
+  for(const l of lineas()) if(!usadas.has(l.toLowerCase())) filas.push({ linea: l, n: '' });
+  return filas.length ? filas : [{ linea: '', n: '' }];
+}
+
+/* Categoría libre: puede ser una línea que todavía no tiene productos (se aplicará cuando los tenga). */
+function Multiplos({ filas, setFilas }){
+  const conocidas = new Set(lineas().map(l => l.toLowerCase()));
+  const cambiar = (i, k, v) => setFilas(filas.map((f, j) => (j === i ? { ...f, [k]: v } : f)));
+  return (<>
+    <datalist id="cf-lineas">{lineas().map(l => <option key={l} value={l} />)}</datalist>
+    <div className="mults">
+      {filas.map((f, i) => (
+        <div key={i} className="mult">
+          <div><label htmlFor={'cf-ml-' + i}>Línea o categoría</label>
+            <input id={'cf-ml-' + i} list="cf-lineas" value={f.linea} onChange={e => cambiar(i, 'linea', e.target.value)} placeholder="Ej.: Men" />
+            {f.linea.trim() && !conocidas.has(f.linea.trim().toLowerCase()) && <div className="help">Ningún producto tiene esta línea todavía.</div>}</div>
+          <div><label htmlFor={'cf-mn-' + i}>Múltiplo</label>
+            <input id={'cf-mn-' + i} type="number" min="1" step="1" value={f.n} onChange={e => cambiar(i, 'n', e.target.value)} placeholder="Libre" /></div>
+          <button type="button" className="btn sm ghost" aria-label="Quitar esta línea" onClick={() => setFilas(filas.length > 1 ? filas.filter((_, j) => j !== i) : [{ linea: '', n: '' }])}>Quitar</button>
+        </div>))}
+    </div>
+    <button type="button" className="btn sm" onClick={() => setFilas([...filas, { linea: '', n: '' }])}>＋ Agregar línea o categoría</button>
+  </>);
+}
+
 function Form({ x }){
   const v = k => x[k] ?? '';
-  const mult = Object.fromEntries(Object.entries(x.multiplos || {}).map(([k, n]) => [k.trim().toLowerCase(), n]));
+  const [filas, setFilas] = useState(() => filasIniciales(x.multiplos));
   const submit = async ev => {
     ev.preventDefault(); const e = ev.currentTarget.elements;
     const ex = x.id ? cli(x.id) : null;
     const base = ex ? Object.fromEntries(Object.entries(ex).filter(([k]) => k !== 'id')) : {};
-    const data = { ...base, nombre: e.nombre.value.trim(), tipo: e.tipo.value, nit: e.nit.value.trim(), ciudad: e.ciudad.value.trim(), direccion: e.direccion.value.trim(), contacto: e.contacto.value.trim(), telefono: e.telefono.value.trim(), email: e.email.value.trim(), bodegaId: e.bodegaId.value, descuento: N(e.descuento.value), pedidoMinimo: N(e.pedidoMinimo.value), moneda: e.moneda.value, aplicaIva: e.aplicaIva.checked, multiplos: Object.fromEntries(lineas().map(l => [l, Math.floor(N(e['mul_' + l]?.value))]).filter(([, n]) => n > 1)), activo: e.activo.checked, precios: ex?.precios || {}, creado: ex?.creado || Date.now() };
+    const data = { ...base, nombre: e.nombre.value.trim(), tipo: e.tipo.value, nit: e.nit.value.trim(), ciudad: e.ciudad.value.trim(), direccion: e.direccion.value.trim(), contacto: e.contacto.value.trim(), telefono: e.telefono.value.trim(), email: e.email.value.trim(), bodegaId: e.bodegaId.value, descuento: N(e.descuento.value), pedidoMinimo: N(e.pedidoMinimo.value), moneda: e.moneda.value, aplicaIva: e.aplicaIva.checked, multiplos: Object.fromEntries(filas.map(f => [f.linea.trim(), Math.floor(N(f.n))]).filter(([l, n]) => l && n > 1)), activo: e.activo.checked, precios: ex?.precios || {}, creado: ex?.creado || Date.now() };
     const id = ex ? ex.id : safeId((data.nit || data.nombre) + '-' + Math.random().toString(36).slice(2, 5));
     if(await run(() => db.doc('clientes/' + id).set(data), ex ? 'Cliente actualizado.' : 'Cliente creado.')){ closeModal(); if(!ex) go('cliente', id, 'precios'); }
   };
@@ -41,9 +70,8 @@ function Form({ x }){
         <div><label htmlFor="cf-m">Pedido mínimo sin IVA, en su moneda</label><input id="cf-m" type="number" min="0" name="pedidoMinimo" defaultValue={v('pedidoMinimo')} /></div>
       </div>
       <h3>Múltiplos por línea</h3>
-      <p className="help">Si este distribuidor debe pedir una línea en cajas (por ejemplo Men de 6 en 6 y Special de 12 en 12), pon el número. Vacío = cualquier cantidad.</p>
-      {lineas().length ? <div className="grid3">{lineas().map(l => <div key={l}><label htmlFor={'cf-mul-' + l}>{l}</label><input id={'cf-mul-' + l} type="number" min="1" step="1" name={'mul_' + l} defaultValue={mult[l.toLowerCase()] ?? ''} placeholder="Libre" /></div>)}</div>
-        : <p className="sub">Los productos todavía no tienen línea. Ponla en el catálogo.</p>}
+      <p className="help">Si este distribuidor debe pedir una línea en cajas (por ejemplo Men de 6 en 6 y Special de 12 en 12), pon el número. Vacío o 1 = cualquier cantidad. Puedes agregar las líneas que quieras; se comparan sin importar mayúsculas.</p>
+      <Multiplos filas={filas} setFilas={setFilas} />
       <p className="help">Los precios especiales y las listas se fijan en la ficha del cliente, pestaña Precios. Un cliente que compra en otra moneda distinta a la del PVP necesita una lista en su moneda.</p>
       <label className="inline"><input type="checkbox" name="activo" defaultChecked={x.activo !== false} /> Cliente activo</label>
       <div className="btns"><button className="btn pk" type="submit">{x.id ? 'Guardar cambios' : 'Crear cliente'}</button></div>
