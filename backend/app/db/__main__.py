@@ -6,6 +6,12 @@
     uv run python -m app.db clave --email X            fija la contraseña de un usuario
     uv run python -m app.db prueba                     datos y usuarios de prueba (no en producción)
 
+Migración de la plataforma anterior (docs/prd/06), sobre la base que diga --base:
+    uv run python -m app.db respaldar --base DatabaseInvetary --destino DatabaseInvetary_respaldo
+    uv run python -m app.db migrar --base DatabaseInvetary                  ensayo: no escribe
+    uv run python -m app.db migrar --base DatabaseInvetary --commit --stock conteo --conteo c.csv
+    uv run python -m app.db revertir --base DatabaseInvetary
+
 Las contraseñas se piden por consola sin mostrarse; nunca van como argumento,
 para que no queden en el historial de la terminal.
 """
@@ -133,8 +139,59 @@ async def prueba(mongo: Mongo, _: argparse.Namespace) -> None:
     print(f"Datos y usuarios de prueba listos. Accesos en {archivo}")
 
 
+def _confirmar(base: str, accion: str) -> None:
+    print(f"Vas a {accion} la base {base}.")
+    if input("Escribe el nombre de la base para confirmar: ").strip() != base:
+        sys.exit("No coincide; no se hizo nada")
+
+
+async def migrar(mongo: Mongo, args: argparse.Namespace) -> None:
+    from app.db.migracion import MigracionInvalida
+    from app.db.migracion import migrar as correr
+
+    if args.commit:
+        _confirmar(args.base, "migrar")
+    try:
+        plan = await correr(mongo, commit=args.commit, stock=args.stock, conteo=args.conteo)
+    except MigracionInvalida as exc:
+        sys.exit(str(exc))
+    informe = plan.informe()
+    print(informe)
+    if args.informe:
+        await asyncio.to_thread(Path(args.informe).write_text, informe, encoding="utf-8")
+    print("Migración hecha." if args.commit else "Ensayo: no se escribió nada (usa --commit).")
+
+
+async def revertir(mongo: Mongo, args: argparse.Namespace) -> None:
+    from app.db.migracion import MigracionInvalida
+    from app.db.migracion import revertir as correr
+
+    _confirmar(args.base, "REVERTIR la migración de (se borra todo lo creado después)")
+    try:
+        for renglon in await correr(mongo):
+            print(renglon)
+    except MigracionInvalida as exc:
+        sys.exit(str(exc))
+
+
+async def respaldar(mongo: Mongo, args: argparse.Namespace) -> None:
+    from app.db.migracion import MigracionInvalida
+    from app.db.migracion import respaldar as correr
+
+    try:
+        cuenta = await correr(mongo, args.destino)
+    except MigracionInvalida as exc:
+        sys.exit(str(exc))
+    for nombre, n in cuenta.items():
+        print(f"{nombre}: {n}")
+    print(f"Respaldo completo en {args.destino}")
+
+
 async def _main(args: argparse.Namespace) -> None:
-    mongo = Mongo(get_settings())
+    settings = get_settings()
+    if getattr(args, "base", None):
+        settings = settings.model_copy(update={"mongodb_db": args.base})
+    mongo = Mongo(settings)
     try:
         await args.tarea(mongo, args)
     finally:
@@ -154,6 +211,20 @@ def main() -> None:
     p.add_argument("--email", required=True)
     p.set_defaults(tarea=clave)
     sub.add_parser("prueba").set_defaults(tarea=prueba)
+    p = sub.add_parser("migrar")
+    p.add_argument("--base", required=True)
+    p.add_argument("--commit", action="store_true")
+    p.add_argument("--stock", choices=["ninguno", "legado", "conteo"], default="ninguno")
+    p.add_argument("--conteo", type=Path)
+    p.add_argument("--informe")
+    p.set_defaults(tarea=migrar)
+    p = sub.add_parser("revertir")
+    p.add_argument("--base", required=True)
+    p.set_defaults(tarea=revertir)
+    p = sub.add_parser("respaldar")
+    p.add_argument("--base", required=True)
+    p.add_argument("--destino", required=True)
+    p.set_defaults(tarea=respaldar)
     asyncio.run(_main(parser.parse_args()))
 
 

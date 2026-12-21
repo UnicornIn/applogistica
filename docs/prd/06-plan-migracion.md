@@ -163,6 +163,8 @@ Informe automático:
 
 **Operaciones firma este informe antes del corte.**
 
+> **Actualización 2026-12-21.** Se decidió migrar en la misma base `DatabaseInvetary` en vez de en `rizos_ops`: las colecciones viejas se renombran a `legado_*` (quedan intactas y de solo lectura) y la reversa las devuelve a su nombre, verificando con una huella por colección que la base queda idéntica. Implementado en `backend/app/db/migracion.py`.
+
 ## 4. Script
 
 ```
