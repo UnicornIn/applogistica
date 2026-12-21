@@ -128,6 +128,7 @@ class EstadoColaSalida(StrEnum):
 
 class EstadoCorreo(StrEnum):
     PENDIENTE = "pendiente"
+    ENVIANDO = "enviando"  # tomado por el worker
     ENVIADO = "enviado"
     REBOTADO = "rebotado"
     FALLIDO = "fallido"

@@ -2,6 +2,10 @@
 
     uv run python -m app.worker               corre en bucle con el horario de abajo
     uv run python -m app.worker conciliar     una sola vez y termina
+    uv run python -m app.worker correos       envía la cola de correos una vez
+
+En bucle, cada WORKER_SEGUNDOS_CORREOS envía los correos pendientes (si hay
+SMTP configurado) y una vez al día concilia el inventario.
 
 Reutiliza los servicios de la API: es el mismo monolito con otro punto de
 entrada, no otro servicio. Correr un solo worker por entorno.
@@ -19,12 +23,25 @@ from pymongo.asynchronous.database import AsyncDatabase
 from app.core.config import get_settings
 from app.core.db import Mongo
 from app.core.logging import configurar_logging
+from app.modules.correos.service import EnviadorSmtp, procesar, recuperar_atascados
 from app.modules.inventario.conciliacion import conciliar
 
 log = logging.getLogger("worker")
 Tarea = Callable[[AsyncDatabase[Any]], Awaitable[Any]]
 
-TAREAS: dict[str, Tarea] = {"conciliar": conciliar}
+
+async def correos(db: AsyncDatabase[Any]) -> Any:
+    settings = get_settings()
+    if not settings.smtp_listo:
+        log.warning("correos sin enviar: falta SMTP_USUARIO o SMTP_CLAVE")
+        return None
+    cuenta = await procesar(db, EnviadorSmtp(settings))
+    if any(cuenta.values()):
+        log.info("correos", extra={"datos": cuenta})
+    return cuenta
+
+
+TAREAS: dict[str, Tarea] = {"conciliar": conciliar, "correos": correos}
 
 
 def proxima(hora_utc: int, ahora: datetime) -> datetime:
@@ -43,9 +60,17 @@ async def _ejecutar(mongo: Mongo, nombre: str) -> None:
 async def bucle(mongo: Mongo) -> None:
     settings = get_settings()
     siguiente = proxima(settings.worker_hora_conciliacion_utc, datetime.now(UTC))
-    log.info("worker iniciado", extra={"datos": {"conciliacion": siguiente.isoformat()}})
+    await recuperar_atascados(mongo.db)
+    log.info(
+        "worker iniciado",
+        extra={"datos": {"conciliacion": siguiente.isoformat(), "smtp": settings.smtp_listo}},
+    )
+    if not settings.smtp_listo:
+        log.warning("sin SMTP: los correos se quedan en cola hasta configurarlo")
     while True:
-        await asyncio.sleep(max(1.0, min(60.0, (siguiente - datetime.now(UTC)).total_seconds())))
+        if settings.smtp_listo:
+            await _ejecutar(mongo, "correos")
+        await asyncio.sleep(settings.worker_segundos_correos)
         if datetime.now(UTC) >= siguiente:
             await _ejecutar(mongo, "conciliar")
             siguiente = proxima(settings.worker_hora_conciliacion_utc, datetime.now(UTC))

@@ -88,7 +88,14 @@ COLECCIONES: list[Coleccion] = [
             ["_id"],
             _id=TXT,
             bodegas=lista(
-                obj(["id", "nombre"], id=TXT, nombre=TXT, tieneInsumos=BOOL, activo=BOOL)
+                obj(
+                    ["id", "nombre"],
+                    id=TXT,
+                    nombre=TXT,
+                    tieneInsumos=BOOL,
+                    activo=BOOL,
+                    correo=TXT_O,  # a quién avisar cuando llega un pedido
+                )
             ),
             monedas={"bsonType": "object", "additionalProperties": obj(["escala"], escala=ENTERO)},
             monedaPvp=TXT_O,
@@ -701,10 +708,16 @@ COLECCIONES: list[Coleccion] = [
             entidadTipo=TXT_O,
             entidadId=TXT_O,
             datos=OBJ_LIBRE,
+            intentos=ENTERO,
+            proximoIntento=FECHA_O,
+            error=TXT_O,
             creadoEn=FECHA,
             enviadoEn=FECHA_O,
         ),
-        [_i("entidad", [("entidadTipo", ASCENDING), ("entidadId", ASCENDING)])],
+        [
+            _i("entidad", [("entidadTipo", ASCENDING), ("entidadId", ASCENDING)]),
+            _i("estado_proximo", [("estado", ASCENDING), ("proximoIntento", ASCENDING)]),
+        ],
     ),
 ]
 

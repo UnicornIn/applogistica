@@ -128,6 +128,7 @@ class Bodega(BaseModel):
     nombre: Texto
     tieneInsumos: bool = False
     activo: bool = True
+    correo: TextoOpc = None
 
 
 class Moneda(BaseModel):

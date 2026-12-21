@@ -243,11 +243,12 @@ def test_despacho_parcial(api: TestClient, admin: H, db: Db) -> None:
     assert (d["subtotal"], d["impuestos"], d["total"]) == (55000, 10450, 65450)
     # La diferencia reservada vuelve a estar disponible de inmediato
     assert disp(db, "P2") == (9, 0, 9)
-    correo = db.correos.find_one({"entidadId": p["id"]})
+    correo = db.correos.find_one({"entidadId": p["id"], "tipo": "despacho_parcial"})
     assert correo is not None and correo["tipo"] == "despacho_parcial"
     assert correo["datos"]["faltantes"][0]["solicitada"] == 4
     detalle = api.get(f"/pedidos/{p['id']}", headers=admin).json()
-    assert detalle["correos"][0]["destinatario"] == "compras@cliente.co"
+    avisos = {(c["tipo"], c["destinatario"]) for c in detalle["correos"]}
+    assert ("despacho_parcial", "compras@cliente.co") in avisos
 
 
 def test_despacho_invalido(api: TestClient, admin: H) -> None:

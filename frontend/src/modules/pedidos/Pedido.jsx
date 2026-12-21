@@ -11,6 +11,7 @@ import * as pedidos from '../../services/pedidos.js';
 import * as facturas from '../../services/facturas.js';
 
 const MOVER = ['admin', 'bodega'];
+const CORREO = { pendiente: 'Por enviar', enviando: 'Enviando', enviado: 'Enviado', fallido: 'No se pudo enviar', rebotado: 'Rebotó' };
 /* Bodega sabe cuándo salió el pedido, no cuándo llegó: la entrega la confirma quien la ve. */
 const ENTREGA = { admin: 'Marcar como entregado', distribuidor: 'Recibí mi pedido' };
 
@@ -107,8 +108,8 @@ export default function Pedido({ c, param }){
     {Object.keys(solicitada).length > 0 && <div className="note">Despacho parcial: el pedido se cerró con lo que salió y eso es lo que se factura. La diferencia no queda pendiente.</div>}
     {p.despacho?.length > 0 && <><h3>Lotes despachados</h3>
       <Table heads={['Producto', 'Lote', ['Cantidad', 'r']]} rows={p.despacho.map((d, k) => <tr key={k}><td>{p.items.find(i => i.sku === d.sku)?.nombreSnapshot || d.sku}<div className="sub">{d.sku}</div></td><td>{d.lote}</td><td className="r">{d.cant}</td></tr>)} /></>}
-    {p.correos?.length > 0 && <><h3>Avisos al cliente</h3>
-      <Table heads={['Aviso', 'Para', 'Estado', 'Fecha']} rows={p.correos.map((x, k) => <tr key={k}><td>{x.asunto}</td><td>{x.destinatario}</td><td>{x.estado === 'pendiente' ? 'Por enviar' : x.estado}</td><td>{fdt(Date.parse(x.creadoEn))}</td></tr>)} /></>}
+    {p.correos?.length > 0 && <><h3>Correos</h3>
+      <Table heads={['Aviso', 'Para', 'Estado', 'Fecha']} rows={p.correos.map((x, k) => <tr key={k}><td>{x.asunto}</td><td>{x.destinatario}</td><td>{CORREO[x.estado] || x.estado}</td><td>{fdt(Date.parse(x.creadoEn))}</td></tr>)} /></>}
 
     {mueve && p.estado === 'recibido' && <div className="btns" style={{ justifyContent: 'flex-start' }}>
       <button className="btn" onClick={async () => { if(await run(() => pedidos.preparar(p.id), 'Pedido en preparación.')) listo(); }}>Empezar a preparar</button></div>}

@@ -9,7 +9,7 @@ Las transiciones logísticas válidas están en `TRANSICIONES` y en ningún otro
 """
 
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Any
 
@@ -31,6 +31,7 @@ from app.shared.enums import EstadoCorreo, EstadoPago, EstadoPedido, TipoMovimie
 from app.shared.ids import id_pedido
 
 TOPE_PAGINA = 200
+ZONA = timezone(timedelta(hours=-5), "COT")  # Colombia no cambia de horario
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,6 +69,46 @@ def _estado_no_permite(pedido: Doc, accion: str) -> ErrorNegocio:
         estadoActual=pedido["estado"],
         accion=accion,
     )
+
+
+def _correo_pedido(pedido: Doc, tipo: str, destinatario: str, bodega: Doc) -> Doc:
+    """El correo lleva su propia copia de los datos: se envía igual aunque el pedido
+    cambie antes de que el worker lo tome."""
+    cliente = pedido.get("clienteNombre") or pedido["clienteId"]
+    asunto = (
+        f"Recibimos tu pedido {pedido['_id']}"
+        if tipo == "pedido_nuevo_cliente"
+        else f"Nuevo pedido {pedido['_id']} · {cliente}"
+    )
+    return {
+        "tipo": tipo,
+        "destinatario": destinatario,
+        "asunto": asunto,
+        "estado": EstadoCorreo.PENDIENTE.value,
+        "entidadTipo": "pedidos",
+        "entidadId": pedido["_id"],
+        "datos": {
+            "cliente": cliente,
+            "fecha": pedido["creadoEn"].astimezone(ZONA).strftime("%d/%m/%Y %I:%M %p"),
+            "direccion": pedido.get("direccionEntrega"),
+            "nota": pedido.get("nota"),
+            "bodega": bodega.get("nombre"),
+            "creadoPor": pedido.get("creadoPorNombre"),
+            "moneda": pedido["moneda"],
+            "items": [
+                {"sku": i["sku"], "nombre": i.get("nombreSnapshot") or i["sku"],
+                 "cant": i["cant"], "subtotalLinea": i["subtotalLinea"]}
+                for i in pedido["items"]
+            ],
+            "subtotal": pedido["subtotal"],
+            "impuestos": pedido["impuestos"],
+            "total": pedido["total"],
+        },
+        "intentos": 0,
+        "proximoIntento": None,
+        "creadoEn": pedido["creadoEn"],
+        "enviadoEn": None,
+    }  # fmt: skip
 
 
 def _cursor(doc: Doc) -> str:
@@ -108,6 +149,8 @@ class PedidosService:
         ctx.exigir("pedidos.ver")
         pedido = self._visible(ctx, await self.repo.pedido(pedido_id), pedido_id)
         avisos = await self.repo.correos(pedido_id)
+        if ctx.clientes is not None:  # el distribuidor no ve a quién se avisa adentro
+            avisos = [c for c in avisos if c["tipo"] != "pedido_nuevo_interno"]
         return {
             **pedido,
             "correos": [
@@ -178,6 +221,7 @@ class PedidosService:
             )
 
         await self._validar_multiplos(cliente, datos.items)
+        avisos = await self._destinatarios(ctx, cliente, bodega)
         ahora = datetime.now(UTC)
         items = [(i.sku, i.cant) for i in datos.items]
         enviados = {i.sku: i.precio for i in datos.items if i.precio is not None}
@@ -245,6 +289,10 @@ class PedidosService:
                     s, TipoReserva.PEDIDO, doc["_id"], bodega_id, sku, Decimal(cant)
                 )
             await self.repo.insertar(doc, s)
+            # Confirmación al cliente y aviso a tesorería y a la bodega: en la misma
+            # transacción, así no hay pedido sin aviso ni aviso sin pedido
+            for tipo, destinatario in avisos:
+                await self.repo.encolar_correo(_correo_pedido(doc, tipo, destinatario, bodega), s)
             await auditoria.registrar(
                 db, s, ctx, entidad_tipo="pedidos", entidad_id=doc["_id"], accion="crear",
                 despues=doc,
@@ -257,6 +305,29 @@ class PedidosService:
             if clave_usuario and (previo := await self.repo.por_clave(clave_usuario)):
                 return previo
             raise
+
+    async def _destinatarios(
+        self, ctx: Contexto, cliente: Doc, bodega: Doc
+    ) -> list[tuple[str, str]]:
+        """(tipo, correo) sin repetidos. El cliente recibe la confirmación (y quien
+        pidió, si es un usuario del distribuidor); tesorería y la bodega, el aviso."""
+        config = await consultas.config_general(self.repo.db)
+        al_cliente = [cliente.get("email")]
+        if ctx.clientes is not None:  # lo pidió el propio distribuidor
+            al_cliente.append(ctx.email)
+        internos = [config.get("correoFacturacion"), bodega.get("correo")]
+        vistos: set[str] = set()
+        salida: list[tuple[str, str]] = []
+        for tipo, lista in (
+            ("pedido_nuevo_cliente", al_cliente),
+            ("pedido_nuevo_interno", internos),
+        ):
+            for correo in lista:
+                c = (correo or "").strip().lower()
+                if c and "@" in c and c not in vistos:
+                    vistos.add(c)
+                    salida.append((tipo, c))
+        return salida
 
     async def _validar_multiplos(self, cliente: Doc, items: list[e.ItemPedido]) -> None:
         """Si el cliente pide una línea en múltiplos (12 para Special, 6 para Men…),
