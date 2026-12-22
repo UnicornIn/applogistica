@@ -26,7 +26,7 @@ export default function Inicio({ c }){
     {sinB.length > 0 && <div className="note">{sinB.length === 1 ? 'Un cliente no tiene' : `${sinB.length} clientes no tienen`} bodega de despacho y no puede{sinB.length === 1 ? '' : 'n'} hacer pedidos: {sinB.slice(0, 5).map(x => x.nombre).join(', ')}{sinB.length > 5 ? '…' : ''}. <button className="btn sm" onClick={() => go('clientes')}>Ir a clientes</button></div>}
     <div className="stats">{st.map(([v, t, n], i) => <button key={i} className={'stat ' + (n ? 'hot' : '')} onClick={() => go(v)}><b>{n}</b><span>{t}</span></button>)}</div>
     <h3>Stock por debajo del mínimo</h3>
-    {al.length ? <Table heads={['Bodega', 'Producto o insumo', ['Disponible', 'r'], ['Mínimo', 'r']]} rows={al.map((a, i) => <tr key={i}><td>{bodName(a.bodega)}</td><td>{a.nombre} <span className="sub">{a.clase === 'in' ? 'empaque' : a.sku}</span></td><td className="r"><b>{num(a.disp)}</b></td><td className="r">{num(a.min)}</td></tr>)} />
+    {al.length ? <Table heads={['Bodega', 'Producto o insumo', ['Disponible', 'r'], ['Mínimo', 'r']]} rows={al.map((a, i) => <tr key={i}><td>{bodName(a.bodega)}</td><td>{a.nombre}{a.clase === 'in' && <span className="sub"> empaque</span>}</td><td className="r"><b>{num(a.disp)}</b></td><td className="r">{num(a.min)}</td></tr>)} />
       : <Empty>Todo está por encima del mínimo. Los mínimos se definen por producto y bodega en el catálogo.</Empty>}
     <h3>Últimos pedidos</h3>
     {rec.length ? <PedidosTable list={rec} c={c} /> : <Empty>Aún no hay pedidos.</Empty>}

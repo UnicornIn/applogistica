@@ -94,7 +94,7 @@ export default function PreciosCliente({ x }){
     <form onSubmit={guardar}>
       <Table heads={['Producto', ['PVP', 'r'], ['Con descuento', 'r'], [`Especial (${m})`, 'r'], ['Precio efectivo', 'r'], 'De dónde sale']}
         rows={ficha.productos.map(p => <tr key={p.sku}>
-          <td>{p.nombre}{p.activo ? null : <span className="sub"> (inactivo)</span>}<div className="sub">{p.sku}</div></td>
+          <td>{p.nombre}{p.activo ? null : <span className="sub"> (inactivo)</span>}</td>
           <td className="r">{p.pvp == null ? '—' : money(p.pvp, ficha.monedaPvp)}</td>
           <td className="r">{p.conDescuento == null ? '—' : money(p.conDescuento, m)}</td>
           <td className="r"><input type="number" min="0" step="any" name={'p_' + p.sku} defaultValue={p.especial ?? ''} aria-label={'Precio especial ' + p.nombre} /></td>

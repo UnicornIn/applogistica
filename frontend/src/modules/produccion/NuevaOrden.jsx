@@ -21,7 +21,7 @@ function Form({ sku0, q0 }){
   return (
     <form onSubmit={submit}>
       <label htmlFor="op-s">Producto</label>
-      <select id="op-s" value={sku} onChange={e => cambiarSku(e.target.value)}>{ps.map(p => <option key={p.id} value={p.id}>{p.nombre} ({p.id})</option>)}</select>
+      <select id="op-s" value={sku} onChange={e => cambiarSku(e.target.value)}>{ps.map(p => <option key={p.id} value={p.id}>{p.nombre}</option>)}</select>
       <div className="grid2">
         <div><label htmlFor="op-q">Cantidad</label><input id="op-q" type="number" min="1" value={cantidad} onChange={e => setCantidad(e.target.value)} required /></div>
         <div><label htmlFor="op-l">Lote</label><input id="op-l" value={lote} onChange={e => setLote(e.target.value)} required /></div>

@@ -27,8 +27,8 @@ function Despachar({ p, listo }){
     <h3 style={{ marginTop: 0 }}>Despachar</h3>
     <p className="help">Los lotes salen del más antiguo al más nuevo. Si algo no sale completo, baja la cantidad: la diferencia vuelve a quedar disponible y el pedido se cierra con lo que salió.</p>
     <Table heads={['Producto', ['Pedido', 'r'], ['Sale', 'r']]}
-      rows={p.items.map(i => <tr key={i.sku}><td>{i.nombreSnapshot || i.sku}<div className="sub">{i.sku}</div></td><td className="r">{i.cant}</td>
-        <td className="r"><input type="number" min="0" max={i.cant} step="1" style={{ width: 90 }} value={cants[i.sku]} onChange={e => setCants({ ...cants, [i.sku]: e.target.value })} aria-label={'Sale ' + i.sku} /></td></tr>)} />
+      rows={p.items.map(i => <tr key={i.sku}><td>{i.nombreSnapshot || i.sku}</td><td className="r">{i.cant}</td>
+        <td className="r"><input type="number" min="0" max={i.cant} step="1" style={{ width: 90 }} value={cants[i.sku]} onChange={e => setCants({ ...cants, [i.sku]: e.target.value })} aria-label={'Sale ' + (i.nombreSnapshot || i.sku)} /></td></tr>)} />
     <label htmlFor="dp-n">Nota del despacho {parcial ? '(qué faltó y por qué)' : '(opcional)'}</label>
     <input id="dp-n" value={nota} onChange={e => setNota(e.target.value)} />
     <div className="btns"><button className="btn pk" onClick={enviar}>{parcial ? 'Despachar parcial' : 'Despachar todo'}</button></div>
@@ -97,7 +97,7 @@ export default function Pedido({ c, param }){
     </div>
     <h3>Productos</h3>
     <Table heads={['Producto', ['Cantidad', 'r'], [`Precio sin IVA (${m})`, 'r'], ['IVA', 'r'], ['Subtotal', 'r']]}
-      rows={p.items.map(i => <tr key={i.sku}><td>{i.nombreSnapshot || i.sku}<div className="sub">{i.sku}</div></td>
+      rows={p.items.map(i => <tr key={i.sku}><td>{i.nombreSnapshot || i.sku}</td>
         <td className="r">{i.cant}{solicitada[i.sku] != null && <div className="sub">de {solicitada[i.sku]} pedidas</div>}</td>
         <td className="r">{money(i.precio, m)}</td><td className="r">{N(i.ivaPct)}%</td><td className="r">{money(i.subtotalLinea, m)}</td></tr>)}
       foot={<tfoot>
@@ -107,7 +107,7 @@ export default function Pedido({ c, param }){
       </tfoot>} />
     {Object.keys(solicitada).length > 0 && <div className="note">Despacho parcial: el pedido se cerró con lo que salió y eso es lo que se factura. La diferencia no queda pendiente.</div>}
     {p.despacho?.length > 0 && <><h3>Lotes despachados</h3>
-      <Table heads={['Producto', 'Lote', ['Cantidad', 'r']]} rows={p.despacho.map((d, k) => <tr key={k}><td>{p.items.find(i => i.sku === d.sku)?.nombreSnapshot || d.sku}<div className="sub">{d.sku}</div></td><td>{d.lote}</td><td className="r">{d.cant}</td></tr>)} /></>}
+      <Table heads={['Producto', 'Lote', ['Cantidad', 'r']]} rows={p.despacho.map((d, k) => <tr key={k}><td>{p.items.find(i => i.sku === d.sku)?.nombreSnapshot || d.sku}</td><td>{d.lote}</td><td className="r">{d.cant}</td></tr>)} /></>}
     {p.correos?.length > 0 && <><h3>Correos</h3>
       <Table heads={['Aviso', 'Para', 'Estado', 'Fecha']} rows={p.correos.map((x, k) => <tr key={k}><td>{x.asunto}</td><td>{x.destinatario}</td><td>{CORREO[x.estado] || x.estado}</td><td>{fdt(Date.parse(x.creadoEn))}</td></tr>)} /></>}
 

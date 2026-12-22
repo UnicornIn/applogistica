@@ -78,7 +78,7 @@ export default function Nuevo({ c }){
       <Table heads={['Producto', ['Disponible', 'r'], ['Cantidad', 'r'], ['Precio', 'r'], ['Subtotal', 'r']]}
         rows={activos().map(p => {
           const ln = cot?.items.find(i => i.sku === p.id), d = disp(p.id);
-          return <tr key={p.id}><td>{p.nombre}<div className="sub">{p.id}{p.presentacion ? ' · ' + p.presentacion : ''}{multiplo(p) > 1 ? ` · de ${multiplo(p)} en ${multiplo(p)}` : ''}</div></td>
+          return <tr key={p.id}><td>{p.nombre}<div className="sub">{[p.presentacion, multiplo(p) > 1 && `de ${multiplo(p)} en ${multiplo(p)}`].filter(Boolean).join(' · ')}</div></td>
             <td className="r">{d ? N(d.disponible) : <span className="sub">—</span>}</td>
             <td className="r"><input type="number" min="0" step={multiplo(p)} style={{ width: 90 }} className={malos.includes(p) ? 'mal' : ''} value={cart[p.id] || ''} onChange={e => setCant(p.id, e.target.value)} aria-label={'Cantidad ' + p.nombre} /></td>
             <td className="r">{ln ? money(ln.precio, cot.moneda) : ''}</td><td className="r">{ln ? money(ln.subtotalLinea, cot.moneda) : ''}</td></tr>;

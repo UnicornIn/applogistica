@@ -46,8 +46,8 @@ _CELDA_R = "padding:6px 4px;border-bottom:1px solid #eee;text-align:right"
 def _tabla(d: Doc) -> str:
     m = d.get("moneda", "COP")
     filas = "".join(
-        f"<tr><td style='padding:6px 4px;border-bottom:1px solid #eee'>{_e(i.get('nombre'))}"
-        f"<br><span style='color:#888;font-size:12px'>{_e(i.get('sku'))}</span></td>"
+        f"<tr><td style='padding:6px 4px;border-bottom:1px solid #eee'>"
+        f"{_e(i.get('nombre') or i.get('sku'))}</td>"
         f"<td style='{_CELDA_R}'>{_e(i.get('cant'))}</td><td style='{_CELDA_R}'>"
         f"{dinero(i.get('subtotalLinea'), m)}</td></tr>"
         for i in d.get("items", [])

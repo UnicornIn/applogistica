@@ -19,7 +19,7 @@ function Preview({ wb }){
     </div>
     {sp.desconocidos.length > 0 && <div className="err">Estos SKU no existen en el catálogo y no se descontarán: {sp.desconocidos.join(', ')}.</div>}
     {rows.length ? <Table heads={['Producto', ['Vendido', 'r'], ['Stock bodega web', 'r'], ['Queda', 'r']]}
-      rows={rows.map(({ sku, q, s }) => <tr key={sku}><td>{prodName(sku)} <span className="sub">{sku}</span></td><td className="r">{num(q)}</td><td className="r">{num(s)}</td>
+      rows={rows.map(({ sku, q, s }) => <tr key={sku}><td>{prodName(sku)}</td><td className="r">{num(q)}</td><td className="r">{num(s)}</td>
         <td className="r">{q > s ? <><b>{num(s - q)}</b> <span className="chip bk">sin stock</span></> : num(s - q)}</td></tr>)} />
       : <Empty>No hay unidades nuevas para descontar.</Empty>}
     <div className="btns">{sp.nuevos.length > 0 && rows.length > 0 && <button className="btn pk" onClick={shopConfirm}>Descontar del inventario</button>}<button className="btn" onClick={shopCancel}>Descartar</button></div>

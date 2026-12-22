@@ -8,7 +8,7 @@ import { openModal, closeModal, toast, run } from '../../lib/ui.js';
 /* Opciones del select "Producto / Insumo" según la clase elegida. */
 export const itemsDe = clase => clase === 'in'
   ? L('insumos').map(i => ({ id: i.id, label: i.nombre }))
-  : activos().map(p => ({ id: p.id, label: `${p.nombre} (${p.id})` }));
+  : activos().map(p => ({ id: p.id, label: p.nombre }));
 
 function AjusteForm(){
   const bs = bodegas();

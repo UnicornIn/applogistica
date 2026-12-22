@@ -49,7 +49,7 @@ function Precios({ x }){
     <p className="sub">Precio especial por producto. Vacío usa el descuento general de {N(x.descuento)}% sobre el PVP.</p>
     <form onSubmit={submit}>
       <Table heads={['Producto', ['PVP web', 'r'], ['Con descuento general', 'r'], ['Precio especial', 'r']]}
-        rows={activos().map(p => <tr key={p.id}><td>{p.nombre}<div className="sub">{p.id}</div></td><td className="r">{money(p.pvp)}</td>
+        rows={activos().map(p => <tr key={p.id}><td>{p.nombre}</td><td className="r">{money(p.pvp)}</td>
           <td className="r">{money(Math.round(N(p.pvp) * (1 - N(x.descuento) / 100)))}</td>
           <td className="r"><input type="number" min="0" name={'p_' + p.id} defaultValue={x.precios?.[p.id] ?? ''} aria-label={'Precio especial ' + p.nombre} /></td></tr>)} />
       <div className="btns"><button className="btn pk" type="submit">Guardar precios</button></div>

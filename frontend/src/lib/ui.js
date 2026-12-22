@@ -1,5 +1,6 @@
 import { S, bump } from './store.js';
 import { money, fd } from './format.js';
+import { prod } from './data.js';
 export const closeModal = () => { S.modal = null; bump(); };
 export const openModal = (title, body, opts = {}) => { S.modal = { title, body, wide: !!opts.wide }; bump(); };
 export function toast(msg, bad){
@@ -7,7 +8,10 @@ export function toast(msg, bad){
   setTimeout(() => { S.toasts = S.toasts.filter(x => x.id !== t.id); bump(); }, bad ? 6000 : 3500);
 }
 /* Los errores del servidor traen código y datos (§6.5). Se muestra el dato útil, no un texto genérico. */
-export function errMsg(e){
+/* El servidor nombra los productos por SKU; en pantalla se lee el nombre. */
+const conNombres = msg => msg.replace(/[\w-]+/g, t => prod(t)?.nombre || t);
+export const errMsg = e => conNombres(mensajeDe(e));
+function mensajeDe(e){
   if(e?.code === 'invalid_argument'){
     if(e.status === 403 || !e.status) return 'No tienes permiso para guardar este cambio o un dato no es válido.';
     const det = e.datos?.errores?.[0];
@@ -18,7 +22,7 @@ export function errMsg(e){
   switch(e?.code){
     case 'vigencia_solapada': return `${e.message}${d.listaId ? ` (lista ${d.listaId}, desde ${fd(Date.parse(d.desde))}${d.hasta ? ' hasta ' + fd(Date.parse(d.hasta)) : ', sin fin'})` : ''}.`;
     case 'conflicto_version': return 'Otra persona cambió este registro mientras lo editabas. Recarga y vuelve a intentarlo.';
-    case 'stock_insuficiente': return `No hay suficiente ${d.sku || ''}: pediste ${d.pedido ?? '?'} y hay ${d.disponible ?? 0} disponibles.`;
+    case 'stock_insuficiente': return `No hay suficiente ${d.sku || 'stock'}: pediste ${d.pedido ?? '?'} y hay ${d.disponible ?? 0} disponibles.`;
     case 'pedido_minimo': return `El pedido no alcanza el mínimo de ${money(d.minimo, d.moneda)} ${d.conIva ? 'con' : 'sin'} IVA: faltan ${money(d.faltante, d.moneda)}.`;
     case 'precio_desactualizado': return `El precio de ${d.sku || 'un producto'} cambió a ${money(d.precioVigente, d.moneda)}. Revisa el pedido y confirma.`;
     case 'negativo_no_permitido': return e.message;

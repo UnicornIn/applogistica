@@ -17,7 +17,7 @@ function Todas({ prods }){
   return <Table heads={['Producto', ...bs.map(x => [x.nombre, 'r']), ['Total disponible', 'r']]}
     rows={prods.map(p => (
       <tr key={p.id}>
-        <td>{p.nombre}<div className="sub">{p.id}</div></td>
+        <td>{p.nombre}</td>
         {bs.map(x => { const d = dispB(x.id, p.id), m = N(p.stockMin?.[x.id]); return <td key={x.id} className="r">{m && d < m ? <><b>{num(d)}</b><Bajo /></> : num(d)}</td>; })}
         <td className="r"><b>{num(dispTotal(p.id))}</b></td>
       </tr>))} />;
@@ -30,7 +30,7 @@ function PorBodega({ b, prods }){
     return (
       <Fragment key={p.id}>
         <tr className="click" tabIndex={0} aria-expanded={open} onClick={() => toggle(k)} onKeyDown={e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); toggle(k); } }}>
-          <td>{p.nombre}<div className="sub">{p.id}, {lt.length} {lt.length === 1 ? 'lote' : 'lotes'}</div></td>
+          <td>{p.nombre}<div className="sub">{lt.length} {lt.length === 1 ? 'lote' : 'lotes'}</div></td>
           <td className="r">{num(s)}</td><td className="r">{num(r)}</td>
           <td className="r"><b>{num(s - r)}</b>{m && s - r < m ? <Bajo /> : null}</td>
           <td className="r">{m ? num(m) : '—'}</td>

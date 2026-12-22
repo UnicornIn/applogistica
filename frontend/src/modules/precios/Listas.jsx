@@ -1,7 +1,7 @@
 /* Listas de precio (Maestros). Una lista sirve a varios clientes: se edita una vez.
    Cada cambio de precio queda en el historial con quién y por qué. */
 import { useEffect, useState } from 'react';
-import { L, cfg, activos } from '../../lib/data.js';
+import { L, cfg, activos, prodName } from '../../lib/data.js';
 import { money, fd, toDI, inicioDia, finDia } from '../../lib/format.js';
 import { openModal, closeModal, run, toast } from '../../lib/ui.js';
 import { Head, Table, Empty } from '../../components/ui.jsx';
@@ -45,7 +45,7 @@ function Form({ l, copia }){
       <h3>Precios sin IVA</h3>
       <p className="help">Vacío = el producto no está en la lista y el cliente sigue con su precio especial o su descuento.{tramos.length ? ` Esta lista tiene ${tramos.length} precios por cantidad que se conservan tal cual.` : ''}</p>
       <Table heads={['Producto', ['PVP', 'r'], ['Precio en la lista', 'r']]}
-        rows={productos.map(p => <tr key={p.id}><td>{p.nombre}<div className="sub">{p.id}</div></td><td className="r">{money(p.pvp)}</td>
+        rows={productos.map(p => <tr key={p.id}><td>{p.nombre}</td><td className="r">{money(p.pvp)}</td>
           <td className="r"><input type="number" min="0" step="any" name={'r_' + p.id} defaultValue={base[p.id] ?? ''} aria-label={'Precio ' + p.nombre} /></td></tr>)} />
       <div><label htmlFor="lf-mo">Motivo{edit ? ' (obligatorio si cambian precios)' : ''}</label><input id="lf-mo" name="motivo" minLength={3} placeholder="Ej.: lista de precios 2027" /></div>
       <div className="btns"><button className="btn pk" type="submit">{edit ? 'Guardar cambios' : 'Crear lista'}</button></div>
@@ -77,7 +77,7 @@ function Detalle({ id }){
       : <Empty>Ningún cliente la tiene asignada. Se asigna desde la ficha del cliente, pestaña Precios.</Empty>}
     <h3>Últimos cambios</h3>
     {hist.length ? <Table heads={['Fecha', 'Producto', ['Antes', 'r'], ['Después', 'r'], 'Motivo']}
-      rows={hist.slice(0, 50).map(c => <tr key={c.id}><td>{fd(Date.parse(c.creadoEn))}</td><td>{c.sku}{c.cantMinima > 1 ? ` (desde ${c.cantMinima})` : ''}</td>
+      rows={hist.slice(0, 50).map(c => <tr key={c.id}><td>{fd(Date.parse(c.creadoEn))}</td><td>{prodName(c.sku)}{c.cantMinima > 1 ? ` (desde ${c.cantMinima})` : ''}</td>
         <td className="r">{c.precioAntes == null ? '—' : money(c.precioAntes, l.moneda)}</td><td className="r">{c.precioDespues == null ? 'Retirado' : money(c.precioDespues, l.moneda)}</td><td>{c.motivo || '—'}</td></tr>)} />
       : <Empty>Sin cambios.</Empty>}
   </>);
