@@ -60,7 +60,7 @@ export default function Cliente({ c, param }){
   const x = cli(param);
   if(!x){ S.view = 'clientes'; return <Clientes />; }
   const tab = S.tab || 'resumen', admin = isRealAdmin(c);
-  const pedirComo = () => { S.preview = { rol: 'distribuidor', clienteId: x.id }; S.cart = {}; go('nuevo'); };
+  const pedirComo = () => { S.cartCliente = x.id; S.cart = {}; go('nuevo'); };
   let body = null;
   if(tab === 'resumen') body = <Resumen x={x} />;
   if(tab === 'precios' && admin) body = MODO_SERVIDOR ? <PreciosCliente key={x.id} x={x} /> : <Precios key={x.id} x={x} />;

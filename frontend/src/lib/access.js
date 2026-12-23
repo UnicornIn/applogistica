@@ -7,11 +7,9 @@ export function access(){
   return (u && u.activo!==false) ? u : null;
 }
 export function ctx(){
-  const a = access();
-  if(a?.rol==='admin' && S.preview) return {...S.preview, preview:true};
-  return a;
+  return access();
 }
-export const isRealAdmin = c => c.rol==='admin' && !c.preview;
+export const isRealAdmin = c => c.rol==='admin';
 
 export const NAV = {
   admin:[

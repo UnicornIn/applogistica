@@ -232,6 +232,8 @@ Que el botón no se pinte no impide la operación. Cada acción se valida tambi�
 
 ### 6.3 Suplantación auditada — **P0 / S**
 
+> **Retirado el 2026-12-23** por decisión del negocio: el superadmin ya no tiene "Ver como". Para pedir por un cliente se usa Nuevo pedido con el cliente elegido, a nombre propio. Para revisar otro rol se entra con un usuario de ese rol.
+
 "Ver como" ya existe (`src/components/Shell.jsx:9-11, 30-35`) y es útil. Se conserva con tres condiciones: exige el permiso correspondiente; la franja superior que ya avisa (`Shell.jsx:41`) se mantiene siempre visible; y **toda escritura hecha suplantando registra las dos identidades**. `isRealAdmin` (`src/lib/access.js:14`) sigue existiendo para lo que no debe ejecutarse suplantando.
 
 ### 6.4 Alcance por fila, también en el servidor — **P0 / S**
