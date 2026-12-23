@@ -3,15 +3,19 @@
 misma transacción; el worker los envía, reintenta y nunca manda a dominios de prueba."""
 
 import asyncio
+import smtplib
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 
 from app.core.config import Settings
 from app.core.db import Mongo
+from app.main import create_app
 from app.modules.correos.plantillas import dinero, pedido_cliente
-from app.modules.correos.service import MAX_INTENTOS, procesar
+from app.modules.correos.service import MAX_INTENTOS, EnviadorSmtp, procesar
 from tests.conftest import CrearUsuario
 
 # Las fixtures `admin` y `datos` de pedidos se reusan aquí: importarlas las registra
@@ -19,14 +23,15 @@ from tests.test_pedidos import Db, Entrar, H, admin, crear, datos, pedir  # noqa
 
 
 class Buzon:
-    def __init__(self, falla: int = 0) -> None:
+    def __init__(self, falla: int = 0, error: Exception | None = None) -> None:
         self.enviados: list[tuple[str, str, str]] = []
         self.falla = falla
+        self.error = error or ConnectionError("Gmail no responde")
 
     async def enviar(self, destinatario: str, asunto: str, html: str) -> None:
         if self.falla:
             self.falla -= 1
-            raise ConnectionError("Gmail no responde")
+            raise self.error
         self.enviados.append((destinatario, asunto, html))
 
 
@@ -118,6 +123,58 @@ def test_cinco_fallos_es_definitivo(api: TestClient, admin: H, db: Db, settings:
     assert correr(settings, Buzon(falla=1))["fallidos"] == 1
     c = db.correos.find_one({})
     assert c is not None and c["estado"] == "fallido" and c["error"] == "Gmail no responde"
+
+
+def en_cola(db: Db, **extra: Any) -> None:
+    db.correos.insert_one(
+        {"tipo": "despacho_parcial", "destinatario": "a@b.co", "asunto": "x",
+         "estado": "pendiente", "entidadId": "OC-1", "datos": {"faltantes": []},
+         "creadoEn": datetime.now(UTC), **extra}
+    )  # fmt: skip
+
+
+def test_clave_rechazada_no_gasta_intentos(db: Db, settings: Settings) -> None:
+    en_cola(db)
+    en_cola(db)
+    mala = Buzon(falla=9, error=smtplib.SMTPAuthenticationError(535, b"mala"))
+    assert correr(settings, mala) == {"enviados": 0, "reintentos": 0, "fallidos": 0}
+    assert mala.falla == 8  # para en el primero: insistir puede bloquear la cuenta
+    correr(settings, mala)
+    assert mala.falla == 8  # y toda la cola espera
+    assert db.correos.count_documents({"estado": "pendiente", "intentos": {"$gt": 0}}) == 0
+    db.correos.update_many({}, {"$set": {"proximoIntento": None}})
+    assert correr(settings, Buzon())["enviados"] == 2
+
+
+def test_recupera_solo_los_atascados(db: Db, settings: Settings) -> None:
+    ahora = datetime.now(UTC)
+    en_cola(db, estado="enviando", proximoIntento=ahora - timedelta(minutes=1))
+    en_cola(db, estado="enviando", proximoIntento=ahora + timedelta(minutes=5))
+    assert correr(settings, Buzon())["enviados"] == 1
+    assert db.correos.count_documents({"estado": "enviando"}) == 1
+
+
+def test_la_clave_de_google_se_acepta_con_espacios() -> None:
+    s = Settings(entorno="pruebas", smtp_usuario="a@b.co", smtp_clave=SecretStr("abcd efgh ijkl"))
+    assert EnviadorSmtp(s)._clave == "abcdefghijkl"
+
+
+def test_la_api_envia_sola_salvo_en_pruebas(
+    db: Db, settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    corridas: list[str] = []
+
+    async def bucle(_mongo: Mongo) -> None:
+        corridas.append("si")
+        await asyncio.sleep(3600)
+
+    monkeypatch.setattr("app.main.bucle", bucle)
+    casos = [("pruebas", True, 0), ("local", False, 0), ("local", True, 1)]
+    for entorno, encendido, veces in casos:
+        ajustes = settings.model_copy(update={"entorno": entorno, "worker_en_api": encendido})
+        with TestClient(create_app(ajustes)) as c:
+            assert c.get("/docs").status_code == 200
+        assert len(corridas) == veces
 
 
 def test_plantilla_escapa_lo_que_escribe_el_usuario() -> None:

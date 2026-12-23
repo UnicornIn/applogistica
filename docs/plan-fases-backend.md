@@ -191,7 +191,7 @@ Lo que bloquea y **no es código**, y conviene empezar ya porque es lo más larg
 - [ ] Varios superadmin con sus cuatro reglas en transacción (nunca cero).
 - [ ] Suplantación: token con `actuandoComo`, permisos como intersección, doble identidad en toda escritura.
 - [ ] Change Streams → WebSocket, un tema por colección, filtro de alcance en el push, reconexión desde el último token.
-- [ ] Envío real de correos desde el worker, detrás de una interfaz (SMTP de Gmail).
+- [x] Envío real de correos en segundo plano desde la API, detrás de una interfaz (SMTP de Gmail).
 
 Hasta esta fase el frontend refresca por consulta periódica.
 

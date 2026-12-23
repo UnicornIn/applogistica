@@ -5,8 +5,9 @@ aquí con su router. Ningún módulo lee las colecciones de otro; se hablan a
 través de su capa de servicio.
 """
 
+import asyncio
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -22,6 +23,7 @@ from app.modules.maestros.router import router as maestros_router
 from app.modules.pedidos.router import router as pedidos_router
 from app.modules.precios.router import router as precios_router
 from app.modules.salud.router import router as salud_router
+from app.worker.tareas import bucle
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -32,9 +34,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
         app.state.settings = settings
         app.state.mongo = Mongo(settings)
+        # Correos y conciliación corren aquí mismo; las pruebas nunca envían
+        en_api = settings.worker_en_api and settings.entorno != "pruebas"
+        tareas = asyncio.create_task(bucle(app.state.mongo)) if en_api else None
         try:
             yield
         finally:
+            if tareas:
+                tareas.cancel()
+                with suppress(asyncio.CancelledError):
+                    await tareas
             await app.state.mongo.cerrar()
 
     app = FastAPI(
