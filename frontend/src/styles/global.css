@@ -396,6 +396,8 @@ option{background:#fff;color:var(--text)}
   body,html{background:#fff !important}
   body::before,body::after,.side,#toast,.no-print,.login-bg{display:none !important}
   .shell{display:block !important}
+  /* Sin esto el alto mínimo de pantalla deja una hoja en blanco al final */
+  html,body,.shell,.main{height:auto !important;min-height:0 !important}
   .main{padding:0 !important;margin:0 !important;max-width:none !important}
   .factura .ph{display:none !important}
   .card,.tbl,table{box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;background:#fff !important;border-color:#ccc !important}

@@ -59,7 +59,7 @@ Hazlo en orden, porque cada parte usa lo que dejó la anterior. Toma nota del n�
 
 - [ ] El pedido sale en **Por facturar**. Pulsa "Facturar".
 - [ ] La factura trae 8 unidades, no 10, y el mismo total del pedido.
-- [ ] "Imprimir o guardar PDF" se ve bien.
+- [ ] "Descargar PDF" baja el archivo e "Imprimir" usa una sola hoja.
 - [ ] Anula la factura con un motivo. El pedido vuelve a "Por facturar".
 - [ ] Factúralo otra vez. Sale con otro número.
 - [ ] A un cliente sin NIT, dirección o ciudad no deja facturarle y dice qué falta.
