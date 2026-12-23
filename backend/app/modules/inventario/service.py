@@ -339,11 +339,24 @@ class InventarioService:
         return filtro
 
     async def disponible(self, ctx: Contexto, bodega: str | None, clase: str | None) -> list[Doc]:
-        ctx.exigir("inventario.ver")
+        if not ctx.puede("inventario.ver"):
+            return await self._disponible_para_pedir(ctx, bodega)
         filtro = self._bodega_visible(ctx, bodega)
         if clase:
             filtro["clase"] = clase
         return await self.repo.lista_disponible(filtro)
+
+    async def _disponible_para_pedir(self, ctx: Contexto, bodega: str | None) -> list[Doc]:
+        """Quien pide sin ver inventario (el distribuidor) sabe cuánto puede pedir en las
+        bodegas que despachan a sus clientes; no ve el stock total ni lo reservado."""
+        if ctx.clientes is None or not ctx.puede("pedidos.crear"):
+            raise sin_permiso("inventario.ver")
+        clientes = await consultas.documentos(self.repo.db, "clientes", set(ctx.clientes))
+        bodegas = {c["bodegaId"] for c in clientes.values() if c.get("bodegaId")}
+        if bodega:
+            bodegas &= {bodega}
+        docs = await self.repo.lista_disponible({"clase": PT, "bodegaId": {"$in": sorted(bodegas)}})
+        return [{k: d[k] for k in ("_id", "bodegaId", "clase", "item", "disponible")} for d in docs]
 
     async def saldos(self, ctx: Contexto, bodega: str | None, item: str | None) -> list[Doc]:
         ctx.exigir("inventario.ver")

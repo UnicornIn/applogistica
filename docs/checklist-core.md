@@ -33,7 +33,8 @@ Hazlo en orden, porque cada parte usa lo que dejó la anterior. Toma nota del n�
 - [ ] El producto con precio especial sale con ese precio.
 - [ ] Una cantidad que no cumple el múltiplo se marca y no deja pedir.
 - [ ] Por debajo del mínimo no deja pedir y dice cuánto falta.
-- [ ] Pedir más de lo disponible no deja y avisa cuánto hay.
+- [ ] La columna "Disponible" muestra cuánto hay en su bodega, o "Agotado".
+- [ ] Pedir más de lo disponible marca la cantidad, dice cuánto hay y no deja pedir.
 - [ ] Haz un pedido válido con 10 unidades del producto que cargaste. Queda en "Recibido".
 - [ ] Subtotal + IVA = total.
 - [ ] En "Mis pedidos" solo ve los suyos.
