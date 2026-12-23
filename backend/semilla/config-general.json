@@ -1,0 +1,16 @@
+{
+  "_comentario": "Valores iniciales de config/general. Solo se insertan si el documento no existe: después se editan desde la aplicación, nunca aquí.",
+  "_id": "general",
+  "bodegas": [
+    { "id": "med", "nombre": "Medellín", "tieneInsumos": false, "activo": true },
+    { "id": "gua", "nombre": "Guarne", "tieneInsumos": false, "activo": true }
+  ],
+  "bodegaPlanta": null,
+  "bodegaWeb": null,
+  "correoFacturacion": null,
+  "objetivoDias": 45,
+  "monedas": { "COP": { "escala": 0 }, "USD": { "escala": 2 } },
+  "monedaPvp": "COP",
+  "ivaPctPorDefecto": "19",
+  "modulos": { "produccion": false, "tiendaWeb": false }
+}

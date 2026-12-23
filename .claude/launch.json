@@ -1,0 +1,8 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "mongo", "runtimeExecutable": "C:/Program Files/MongoDB/Server/8.0/bin/mongod.exe", "runtimeArgs": ["--replSet", "rs0", "--bind_ip", "127.0.0.1", "--port", "27017", "--dbpath", "backend/.mongo-local", "--quiet"], "port": 27017 },
+    { "name": "backend", "runtimeExecutable": "uv", "runtimeArgs": ["run", "--directory", "backend", "uvicorn", "app.main:app", "--port", "8000"], "port": 8000 },
+    { "name": "frontend", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--prefix", "frontend", "--", "--port", "5173", "--strictPort"], "port": 5173 }
+  ]
+}
