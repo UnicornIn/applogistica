@@ -1,5 +1,5 @@
 /* Factura de venta: emisor, comprador con sus datos fiscales congelados, líneas, IVA y
-   totales. Se imprime tal cual (o se guarda en PDF desde el diálogo de impresión).
+   totales. Se descarga en PDF (facturaPdf.js) o se imprime tal cual.
    Hasta que exista la conexión con Siigo, facturación la emite allá a mano y registra
    aquí el número que le dio la DIAN. */
 import { useEffect, useState } from 'react';
@@ -8,6 +8,7 @@ import { run, openPedido, volver as regresar } from '../../lib/ui.js';
 import { Head, Table } from '../../components/ui.jsx';
 import { MODO_SERVIDOR } from '../../services/api.js';
 import * as facturas from '../../services/facturas.js';
+import { descargarFactura, documentoCliente } from './facturaPdf.js';
 
 const EMITE = ['admin', 'facturacion'];
 const FORMA = { contado: 'Contado', credito: 'Crédito' };
@@ -42,6 +43,7 @@ export default function Factura({ c, param }){
   const [f, setF] = useState(null);
   const [error, setError] = useState(null);
   const [vuelta, setVuelta] = useState(0);
+  const [bajando, setBajando] = useState(false);
   useEffect(() => {
     if(!MODO_SERVIDOR || !param) return;
     let vivo = true;
@@ -57,8 +59,9 @@ export default function Factura({ c, param }){
   const listo = () => setVuelta(v => v + 1);
   const m = f.moneda, cl = f.cliente || {}, em = f.emisor || {}, vigente = f.estado === 'vigente';
   const emite = EMITE.includes(c.rol);
-  const doc = [cl.tipoDocumento, cl.nit && (cl.digitoVerificacion ? `${cl.nit}-${cl.digitoVerificacion}` : cl.nit)].filter(Boolean).join(' ');
-  const acciones = <>{volver}<button className="btn pk" onClick={() => window.print()}>Imprimir o guardar PDF</button></>;
+  const doc = documentoCliente(cl);
+  const descargar = async () => { setBajando(true); await run(() => descargarFactura(f)); setBajando(false); };
+  const acciones = <>{volver}<button className="btn" onClick={() => window.print()}>Imprimir</button><button className="btn pk" disabled={bajando} onClick={descargar}>{bajando ? 'Preparando…' : 'Descargar PDF'}</button></>;
 
   return (<div className="factura">
     <Head t={`Factura ${f.id}`} sub={`${cl.nombre} · ${vigente ? (f.siigo?.estado === 'emitida' ? `Emitida en Siigo ${f.siigo.numero}` : 'Pendiente de emitir en Siigo') : 'Anulada'}`} right={acciones} />

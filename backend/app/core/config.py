@@ -28,11 +28,14 @@ class Settings(BaseSettings):
     login_max_por_cuenta: int = 5
     login_max_por_ip: int = 30
 
+    # La API envía los correos y concilia por dentro. En false hay que correr aparte
+    # `python -m app.worker`
+    worker_en_api: bool = True
     # Hora UTC de la conciliación nocturna de inventario (7 UTC = 2 a. m. en Colombia)
     worker_hora_conciliacion_utc: int = Field(default=7, ge=0, le=23)
 
-    # Correo saliente (Gmail con contraseña de aplicación). Sin usuario y clave el
-    # worker no envía: los correos se quedan en la cola hasta que se configuren
+    # Correo saliente (Gmail con contraseña de aplicación). Sin usuario y clave no
+    # se envía: los correos se quedan en la cola hasta que se configuren
     smtp_host: str = "smtp.gmail.com"
     smtp_puerto: int = 465
     smtp_usuario: str | None = None

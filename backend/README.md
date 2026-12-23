@@ -47,10 +47,11 @@ Variables del backend: `ENTORNO=produccion`, `MONGODB_URI`, `MONGODB_DB`, `JWT_S
 - **Mismo dominio.** La cookie de sesión es `SameSite=Strict`: el frontend y la API deben ser subdominios de `rizosfelices.co`, ambos con https. Con una dirección de otro dominio (`*.vercel.app`) se entra, pero la sesión se pierde al recargar.
 - **Frontend.** `VITE_API_URL` se fija al compilar. Si falta, el sitio sale en modo demostración, con cuentas de prueba.
 - **Detrás de un proxy** hay que pasar la IP real (`uvicorn --proxy-headers --forwarded-allow-ips=<proxy>`); si no, el límite de intentos de login cuenta a todos como una sola IP.
-- **Dos procesos:** la API (`uvicorn app.main:app`) y un solo worker (`python -m app.worker`).
+- **Correos.** La API los envía sola, junto con la conciliación nocturna: no hay segundo proceso. Solo hacen falta `SMTP_USUARIO` y `SMTP_CLAVE` (contraseña de aplicación de Gmail); al cambiar la clave se reinicia la API. Si la clave es rechazada, los correos esperan en cola sin perderse.
+- **Servidor siempre encendido.** La API necesita un proceso permanente: en un servicio que la duerma o la corra por petición (funciones de Vercel, por ejemplo), los correos no salen.
 - **Antes de migrar**, `MONGODB_DB` apunta a una base nueva (`rizos_ops`), nunca a `DatabaseInvetary`. Lo creado ahí no pasa a la migrada.
 
-El día del cambio: apagar la plataforma anterior, `respaldar`, `migrar` (ensayo), `migrar --commit --stock conteo --conteo archivo.csv`, cambiar `MONGODB_DB` a `DatabaseInvetary` y reiniciar los dos procesos. El CSV lleva `sku,bodega,cantidad`. Si algo falla ese día: `revertir`.
+El día del cambio: apagar la plataforma anterior, `respaldar`, `migrar` (ensayo), `migrar --commit --stock conteo --conteo archivo.csv`, cambiar `MONGODB_DB` a `DatabaseInvetary` y reiniciar la API. El CSV lleva `sku,bodega,cantidad`. Si algo falla ese día: `revertir`.
 
 ## Calidad
 
@@ -101,11 +102,12 @@ Reglas:
 
 ### Procesos
 
-Dos procesos sobre el mismo paquete, para reutilizar los servicios sin duplicarlos:
+La API corre por dentro las tareas programadas (`app/worker/tareas.py`). También se pueden correr a mano o en un proceso aparte, con `WORKER_EN_API=false` en la API:
 
 ```powershell
-uv run uvicorn app.main:app          # API
-uv run python -m app.worker          # tareas programadas; un solo worker por entorno
+uv run uvicorn app.main:app             # API, con correos y conciliación
+uv run python -m app.worker             # solo las tareas, en un proceso aparte
+uv run python -m app.worker correos     # envía la cola una vez
 uv run python -m app.worker conciliar   # conciliación de inventario una vez, a mano
 ```
 

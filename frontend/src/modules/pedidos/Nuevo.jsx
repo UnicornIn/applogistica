@@ -10,6 +10,7 @@ import { Head, Table, Empty } from '../../components/ui.jsx';
 import { MODO_SERVIDOR, nuevaClave } from '../../services/api.js';
 import { cotizar } from '../../services/precios.js';
 import * as pedidos from '../../services/pedidos.js';
+import { refrescarInventario } from '../../services/dbServidor.js';
 
 const lineasDe = cart => Object.entries(cart).filter(([, n]) => n > 0).map(([sku, cant]) => ({ sku, cant }));
 
@@ -45,7 +46,10 @@ export default function Nuevo({ c }){
   const multiplos = Object.fromEntries(Object.entries(cliente?.multiplos || {}).map(([k, v]) => [k.trim().toLowerCase(), N(v)]));
   const multiplo = p => multiplos[(p.linea || '').trim().toLowerCase()] || 1;
   const malos = activos().filter(p => (cart[p.id] || 0) % multiplo(p));
-  const disp = sku => L('disponible').find(d => d.bodega === cliente?.bodegaId && d.item === sku);
+  const disp = sku => N(L('disponible').find(d => d.bodega === cliente?.bodegaId && d.clase === 'pt' && d.item === sku)?.disponible);
+  // Si no llegó ningún dato no se sabe cuánto hay: no se dice "Agotado" ni se bloquea; el servidor valida al confirmar
+  const hayDatos = L('disponible').length > 0;
+  const sinStock = !hayDatos ? [] : activos().filter(p => (cart[p.id] || 0) > disp(p.id));
   const minimo = N(cliente?.pedidoMinimo);
   const conIva = !!cliente?.minimoIncluyeIva;
   const falta = cot && minimo ? Math.max(0, minimo - N(conIva ? cot.total : cot.subtotal)) : 0;
@@ -61,6 +65,8 @@ export default function Nuevo({ c }){
       go('pedidos'); openPedido(p.id);
     }catch(e){
       toast(errMsg(e), true);
+      // Otro pedido se llevó el stock: se trae lo que queda para que se vea cuánto se puede pedir
+      if(e.code === 'stock_insuficiente') refrescarInventario().catch(() => {});
       // Precio cambiado: se recotiza para que la pantalla muestre el vigente antes de confirmar
       if(e.code === 'precio_desactualizado'){ S.cart = { ...cart }; bump(); }
     }finally{ setEnviando(false); }
@@ -77,10 +83,10 @@ export default function Nuevo({ c }){
     {!cliente ? <Empty>{c.clienteId ? 'Tu usuario no está asociado a un cliente activo. Escríbenos para revisarlo.' : 'Elige el cliente para ver su catálogo y sus precios.'}</Empty> : <>
       <Table heads={['Producto', ['Disponible', 'r'], ['Cantidad', 'r'], ['Precio', 'r'], ['Subtotal', 'r']]}
         rows={activos().map(p => {
-          const ln = cot?.items.find(i => i.sku === p.id), d = disp(p.id);
+          const ln = cot?.items.find(i => i.sku === p.id), d = disp(p.id), mal = malos.includes(p) || sinStock.includes(p);
           return <tr key={p.id}><td>{p.nombre}<div className="sub">{[p.presentacion, multiplo(p) > 1 && `de ${multiplo(p)} en ${multiplo(p)}`].filter(Boolean).join(' · ')}</div></td>
-            <td className="r">{d ? N(d.disponible) : <span className="sub">—</span>}</td>
-            <td className="r"><input type="number" min="0" step={multiplo(p)} style={{ width: 90 }} className={malos.includes(p) ? 'mal' : ''} value={cart[p.id] || ''} onChange={e => setCant(p.id, e.target.value)} aria-label={'Cantidad ' + p.nombre} /></td>
+            <td className="r">{d > 0 ? d : <span className="sub">{hayDatos ? 'Agotado' : '—'}</span>}</td>
+            <td className="r"><input type="number" min="0" step={multiplo(p)} style={{ width: 90 }} className={mal ? 'mal' : ''} aria-invalid={mal} value={cart[p.id] || ''} onChange={e => setCant(p.id, e.target.value)} aria-label={'Cantidad ' + p.nombre} /></td>
             <td className="r">{ln ? money(ln.precio, cot.moneda) : ''}</td><td className="r">{ln ? money(ln.subtotalLinea, cot.moneda) : ''}</td></tr>;
         })} />
       {error && <div className="note bk">{error}</div>}
@@ -90,12 +96,14 @@ export default function Nuevo({ c }){
         <div><span>Total</span><b>{money(cot.total, cot.moneda)}</b></div>
       </div>}
       {malos.length > 0 && <div className="note bk">{malos.map(p => `${p.nombre} va de ${multiplo(p)} en ${multiplo(p)}`).join(' · ')}.</div>}
+      {sinStock.length > 0 && <div className="note bk">{sinStock.map(p => disp(p.id) > 0 ? `De ${p.nombre} solo hay ${disp(p.id)}` : `${p.nombre} está agotado`).join(' · ')}. Ajusta la cantidad para poder pedir.</div>}
+      {!hayDatos && <div className="note">No pudimos consultar lo disponible. Puedes hacer el pedido: al confirmarlo se revisa si alcanza.</div>}
       {falta > 0 && <div className="note">El pedido mínimo es {money(minimo, cot.moneda)} {conIva ? 'con IVA' : 'sin IVA'}: faltan {money(falta, cot.moneda)}.</div>}
       <label htmlFor="nv-n">Nota para bodega (dirección)</label>
       <textarea id="nv-n" rows={2} placeholder={cliente.direccion ? `Si no escribes nada se entrega en ${cliente.direccion}` : 'Dirección de entrega e indicaciones para bodega'} value={S.cartNota || ''} onChange={e => { S.cartNota = e.target.value; bump(); }} />
       <div className="btns">
         <button className="btn" onClick={() => go('pedidos')}>Volver</button>
-        <button className="btn pk" disabled={!cot || !alDia || enviando || falta > 0 || malos.length > 0} onClick={enviar}>{enviando ? 'Enviando…' : cot ? `Hacer pedido por ${money(cot.total, cot.moneda)}` : 'Hacer pedido'}</button>
+        <button className="btn pk" disabled={!cot || !alDia || enviando || falta > 0 || malos.length > 0 || sinStock.length > 0} onClick={enviar}>{enviando ? 'Enviando…' : cot ? `Hacer pedido por ${money(cot.total, cot.moneda)}` : 'Hacer pedido'}</button>
       </div>
       <p className="help">El stock se aparta al confirmar. Los precios y el IVA los calcula el sistema con tus condiciones vigentes.</p>
     </>}

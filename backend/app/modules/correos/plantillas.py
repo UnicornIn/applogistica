@@ -8,12 +8,13 @@ from typing import Any
 
 Doc = dict[str, Any]
 
-LOGO = (
-    "https://rizosfelicesdata.s3.us-east-2.amazonaws.com/"
-    "logo+principal+rosado+letra+blanco_Mesa+de+tra+(1).png"
-)
-AZUL = "#2478B8"
-ROSA = "#E8447A"
+# Colores de la plataforma. Sin imágenes ni bloques de color fuerte: el modo oscuro de
+# Gmail invierte los colores claros por su cuenta y un logo o un fondo intenso se dañan.
+TINTA = "#37352F"
+SUAVE = "#6F7780"
+LINEA = "#DCE8F2"
+CIELO = "#EAF3FA"
+FUENTE = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
 
 
 def dinero(valor: Any, moneda: str = "COP") -> str:
@@ -28,82 +29,133 @@ def _e(valor: Any) -> str:
     return escape(str(valor if valor is not None else ""))
 
 
-def _marco(titulo: str, cuerpo: str) -> str:
-    return f"""<!DOCTYPE html><html lang="es"><body style="margin:0;background:#f3f6fa;
-font-family:Segoe UI,Arial,sans-serif;color:#2b2b2b">
-<div style="max-width:620px;margin:0 auto;background:#fff">
-<div style="background:{ROSA};padding:22px;text-align:center">
-<img src="{LOGO}" alt="Rizos Felices" style="max-width:170px"></div>
-<div style="padding:24px 28px"><h1 style="font-size:20px;margin:0 0 14px;color:{AZUL}">{titulo}</h1>
-{cuerpo}</div>
-<div style="padding:16px 28px;background:#f3f6fa;color:#777;font-size:12px;text-align:center">
-Rizos Felices · Este es un correo automático.</div></div></body></html>"""
+def _marco(titulo: str, intro: str, cuerpo: str) -> str:
+    """Tarjeta de una columna. Tablas y estilos en línea: es lo que respetan todos los
+    lectores de correo. `intro` también sale como vista previa en la bandeja."""
+    return f"""<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark"><title>{titulo}</title></head>
+<body style="margin:0;padding:0;background:{CIELO}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+ style="background:{CIELO}"><tr><td align="center" style="padding:20px 10px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+ style="max-width:560px;font-family:{FUENTE};color:{TINTA}">
+<tr><td style="padding:4px 10px 14px;font-size:17px;font-weight:700">Rizos Felices</td></tr>
+<tr><td style="background:#FFFFFF;border:1px solid {LINEA};border-radius:16px;padding:26px 20px">
+<h1 style="margin:0 0 8px;font-size:23px;line-height:1.25;color:{TINTA}">{titulo}</h1>
+<p style="margin:0 0 22px;font-size:15px;line-height:1.5;color:{SUAVE}">{intro}</p>
+{cuerpo}</td></tr>
+<tr><td align="center" style="padding:16px 10px;font-size:12px;color:{SUAVE}">
+Este es un correo automático de Rizos Felices.</td></tr>
+</table></td></tr></table></body></html>"""
 
 
-_CELDA_R = "padding:6px 4px;border-bottom:1px solid #eee;text-align:right"
-
-
-def _tabla(d: Doc) -> str:
-    m = d.get("moneda", "COP")
-    filas = "".join(
-        f"<tr><td style='padding:6px 4px;border-bottom:1px solid #eee'>"
-        f"{_e(i.get('nombre') or i.get('sku'))}</td>"
-        f"<td style='{_CELDA_R}'>{_e(i.get('cant'))}</td><td style='{_CELDA_R}'>"
-        f"{dinero(i.get('subtotalLinea'), m)}</td></tr>"
-        for i in d.get("items", [])
+def _tabla(filas: str, margen: str = "0") -> str:
+    return (
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
+        f'style="border-collapse:collapse;margin:{margen}">{filas}</table>'
     )
-    total = (
-        f"<tr><td colspan='2' style='text-align:right;padding:4px'>Subtotal</td>"
-        f"<td style='text-align:right;padding:4px'>{dinero(d.get('subtotal'), m)}</td></tr>"
-        f"<tr><td colspan='2' style='text-align:right;padding:4px'>IVA</td>"
-        f"<td style='text-align:right;padding:4px'>{dinero(d.get('impuestos'), m)}</td></tr>"
-        f"<tr><td colspan='2' style='text-align:right;padding:4px'><b>Total</b></td>"
-        f"<td style='text-align:right;padding:4px'><b>{dinero(d.get('total'), m)}</b></td></tr>"
+
+
+def _fila(izq: str, der: str, borde: bool = True, fuerte: bool = False) -> str:
+    """Texto a la izquierda y valor a la derecha. El valor nunca se parte en dos líneas:
+    en un celular angosto cede el texto."""
+    linea = f"border-bottom:1px solid {LINEA};" if borde else ""
+    alto = "11px" if borde else "4px"
+    peso = "font-size:18px;font-weight:700;" if fuerte else "font-size:15px;"
+    base = f"padding:{alto} 0;{linea}{peso}line-height:1.4;"
+    return (
+        f'<tr><td style="{base}">{izq}</td><td align="right" valign="top" '
+        f'style="{base}padding-left:14px;white-space:nowrap">{der}</td></tr>'
+    )
+
+
+def _detalle(texto: str) -> str:
+    return f'<br><span style="font-size:13px;color:{SUAVE}">{texto}</span>'
+
+
+def _unidades(cant: Any) -> str:
+    return f"{_e(cant)} {'unidad' if str(cant) == '1' else 'unidades'}"
+
+
+def _productos(d: Doc) -> str:
+    m = d.get("moneda", "COP")
+    filas = ""
+    for i in d.get("items", []):
+        cant = Decimal(str(i.get("cant") or 0))
+        precio = f" a {dinero(Decimal(str(i['subtotalLinea'])) / cant, m)}" if cant else ""
+        nombre = f"<b>{_e(i.get('nombre') or i.get('sku'))}</b>"
+        filas += _fila(
+            nombre + _detalle(_unidades(i.get("cant")) + precio), dinero(i.get("subtotalLinea"), m)
+        )
+    totales = (
+        _fila("Subtotal", dinero(d.get("subtotal"), m), borde=False)
+        + _fila("IVA", dinero(d.get("impuestos"), m), borde=False)
+        + _fila("Total", dinero(d.get("total"), m), borde=False, fuerte=True)
+    )
+    return _tabla(filas) + _tabla(totales, "12px 0 0")
+
+
+def _datos(pares: list[tuple[str, Any]]) -> str:
+    """Datos del pedido en un recuadro, con la etiqueta encima: caben direcciones largas."""
+    filas = "".join(
+        f'<tr><td style="padding:5px 0;font-size:15px;line-height:1.4">'
+        f'<span style="font-size:12px;color:{SUAVE}">{t}</span><br>{_e(v)}</td></tr>'
+        for t, v in pares
+        if v
     )
     return (
-        "<table style='width:100%;border-collapse:collapse;font-size:14px;margin:12px 0'>"
-        "<tr style='color:#888;font-size:12px'><th style='text-align:left'>Producto</th>"
-        "<th style='text-align:right'>Cant.</th><th style='text-align:right'>Subtotal</th></tr>"
-        f"{filas}{total}</table>"
+        f'<div style="background:{CIELO};border-radius:12px;padding:9px 16px;margin:0 0 14px">'
+        f"{_tabla(filas)}</div>"
     )
 
 
 def _resumen(d: Doc) -> str:
-    nota = f"<p><b>Nota:</b> {_e(d['nota'])}</p>" if d.get("nota") else ""
-    return (
-        f"<p><b>Pedido:</b> {_e(d.get('pedidoId'))}<br><b>Cliente:</b> {_e(d.get('cliente'))}"
-        f"<br><b>Fecha:</b> {_e(d.get('fecha'))}<br><b>Dirección de entrega:</b> "
-        f"{_e(d.get('direccion') or '—')}</p>{nota}{_tabla(d)}"
-    )
+    return _datos(
+        [
+            ("Pedido", d.get("pedidoId")),
+            ("Cliente", d.get("cliente")),
+            ("Fecha", d.get("fecha")),
+            ("Entrega", d.get("direccion")),
+            ("Nota", d.get("nota")),
+        ]
+    ) + _productos(d)
 
 
 def pedido_cliente(d: Doc) -> str:
     return _marco(
-        "¡Recibimos tu pedido!",
-        "<p>Tu pedido quedó registrado y el inventario ya está apartado. "
-        "Te avisaremos si algo cambia al despacharlo.</p>" + _resumen(d),
+        "Recibimos tu pedido",
+        "Ya apartamos tus productos. Te avisaremos si algo cambia al despacharlo.",
+        _resumen(d),
     )
 
 
 def pedido_interno(d: Doc) -> str:
     return _marco(
         "Nuevo pedido por despachar",
-        f"<p>Lo creó {_e(d.get('creadoPor') or '—')}. El stock ya está reservado en la "
-        f"bodega {_e(d.get('bodega') or '—')}.</p>" + _resumen(d),
+        f"Lo creó {_e(d.get('creadoPor') or '—')}. El stock ya está reservado en la bodega "
+        f"{_e(d.get('bodega') or '—')}.",
+        _resumen(d),
     )
 
 
 def despacho_parcial(d: Doc) -> str:
     filas = "".join(
-        f"<li>{_e(f.get('nombre'))}: pediste {_e(f.get('solicitada'))}, "
-        f"salieron {_e(f.get('despachada'))}</li>"
+        _fila(
+            f"<b>{_e(f.get('nombre'))}</b>" + _detalle(f"Pediste {_e(f.get('solicitada'))}"),
+            f"Salieron {_e(f.get('despachada'))}",
+        )
         for f in d.get("faltantes", [])
     )
     return _marco(
         "Tu pedido salió incompleto",
-        f"<p>El pedido {_e(d.get('pedidoId'))} se despachó, pero no alcanzó para todo:</p>"
-        f"<ul>{filas}</ul><p>Se factura solo lo que salió. La diferencia no queda pendiente: "
-        "si la necesitas, haz un pedido nuevo.</p>",
+        "Ya lo despachamos, pero no alcanzó para todo.",
+        _datos([("Pedido", d.get("pedidoId"))])
+        + _tabla(filas)
+        + f'<p style="margin:16px 0 0;font-size:14px;line-height:1.5;color:{SUAVE}">'
+        "Se factura solo lo que salió. Lo que faltó no queda pendiente: si lo necesitas, "
+        "haz un pedido nuevo.</p>",
     )
 
 
