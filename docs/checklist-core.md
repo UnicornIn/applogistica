@@ -22,9 +22,9 @@ Hazlo en orden, porque cada parte usa lo que dejó la anterior. Toma nota del n�
 
 ## 3. Stock (superadmin)
 
-- [ ] En **Inventario → Registrar carga o ajuste**, carga 50 unidades de un producto en Medellín.
-- [ ] El stock sube 50 y el movimiento sale en **Kardex**.
-- [ ] Anota stock, reservado y disponible de ese producto en Medellín.
+- [ ] En **Inventario → Registrar carga o ajuste**, escribe un lote para todos y carga 50 unidades de dos productos en Medellín, en un solo registro.
+- [ ] El stock de los dos sube 50 y el movimiento sale en **Kardex**.
+- [ ] Anota stock, reservado y disponible de uno de ellos en Medellín.
 
 ## 4. Pedido (el distribuidor nuevo)
 
