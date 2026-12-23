@@ -47,7 +47,9 @@ export default function Nuevo({ c }){
   const multiplo = p => multiplos[(p.linea || '').trim().toLowerCase()] || 1;
   const malos = activos().filter(p => (cart[p.id] || 0) % multiplo(p));
   const disp = sku => N(L('disponible').find(d => d.bodega === cliente?.bodegaId && d.clase === 'pt' && d.item === sku)?.disponible);
-  const sinStock = activos().filter(p => (cart[p.id] || 0) > disp(p.id));
+  // Si no llegó ningún dato no se sabe cuánto hay: no se dice "Agotado" ni se bloquea; el servidor valida al confirmar
+  const hayDatos = L('disponible').length > 0;
+  const sinStock = !hayDatos ? [] : activos().filter(p => (cart[p.id] || 0) > disp(p.id));
   const minimo = N(cliente?.pedidoMinimo);
   const conIva = !!cliente?.minimoIncluyeIva;
   const falta = cot && minimo ? Math.max(0, minimo - N(conIva ? cot.total : cot.subtotal)) : 0;
@@ -83,7 +85,7 @@ export default function Nuevo({ c }){
         rows={activos().map(p => {
           const ln = cot?.items.find(i => i.sku === p.id), d = disp(p.id), mal = malos.includes(p) || sinStock.includes(p);
           return <tr key={p.id}><td>{p.nombre}<div className="sub">{[p.presentacion, multiplo(p) > 1 && `de ${multiplo(p)} en ${multiplo(p)}`].filter(Boolean).join(' · ')}</div></td>
-            <td className="r">{d > 0 ? d : <span className="sub">Agotado</span>}</td>
+            <td className="r">{d > 0 ? d : <span className="sub">{hayDatos ? 'Agotado' : '—'}</span>}</td>
             <td className="r"><input type="number" min="0" step={multiplo(p)} style={{ width: 90 }} className={mal ? 'mal' : ''} aria-invalid={mal} value={cart[p.id] || ''} onChange={e => setCant(p.id, e.target.value)} aria-label={'Cantidad ' + p.nombre} /></td>
             <td className="r">{ln ? money(ln.precio, cot.moneda) : ''}</td><td className="r">{ln ? money(ln.subtotalLinea, cot.moneda) : ''}</td></tr>;
         })} />
@@ -94,7 +96,8 @@ export default function Nuevo({ c }){
         <div><span>Total</span><b>{money(cot.total, cot.moneda)}</b></div>
       </div>}
       {malos.length > 0 && <div className="note bk">{malos.map(p => `${p.nombre} va de ${multiplo(p)} en ${multiplo(p)}`).join(' · ')}.</div>}
-      {sinStock.length > 0 && <div className="note bk">{sinStock.map(p => disp(p.id) > 0 ? `De ${p.nombre} solo hay ${disp(p.id)}` : `${p.nombre} está agotado`).join(' · ')}. Baja la cantidad para poder pedir.</div>}
+      {sinStock.length > 0 && <div className="note bk">{sinStock.map(p => disp(p.id) > 0 ? `De ${p.nombre} solo hay ${disp(p.id)}` : `${p.nombre} está agotado`).join(' · ')}. Ajusta la cantidad para poder pedir.</div>}
+      {!hayDatos && <div className="note">No pudimos consultar lo disponible. Puedes hacer el pedido: al confirmarlo se revisa si alcanza.</div>}
       {falta > 0 && <div className="note">El pedido mínimo es {money(minimo, cot.moneda)} {conIva ? 'con IVA' : 'sin IVA'}: faltan {money(falta, cot.moneda)}.</div>}
       <label htmlFor="nv-n">Nota para bodega (dirección)</label>
       <textarea id="nv-n" rows={2} placeholder={cliente.direccion ? `Si no escribes nada se entrega en ${cliente.direccion}` : 'Dirección de entrega e indicaciones para bodega'} value={S.cartNota || ''} onChange={e => { S.cartNota = e.target.value; bump(); }} />
