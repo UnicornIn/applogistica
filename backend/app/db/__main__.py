@@ -49,12 +49,24 @@ def _pedir_clave() -> str:
     return clave
 
 
+async def _no_es_la_vieja(mongo: Mongo) -> None:
+    """Preparar encima de la plataforma anterior sin migrarla le pondría validadores a sus
+    colecciones y la dañaría. `distribuidores` solo existe allá y migrar la renombra."""
+    if "distribuidores" in await mongo.db.list_collection_names():
+        sys.exit(
+            f"{mongo.db.name} es la base de la plataforma anterior: se convierte con `migrar`, "
+            "no con este comando. No se tocó nada"
+        )
+
+
 async def esquema(mongo: Mongo, _: argparse.Namespace) -> None:
+    await _no_es_la_vieja(mongo)
     for renglon in await aplicar_esquema(mongo.db):
         print(renglon)
 
 
 async def semilla(mongo: Mongo, _: argparse.Namespace) -> None:
+    await _no_es_la_vieja(mongo)
     ahora = datetime.now(UTC)
     for permiso_id, grupo, descripcion in _leer("permisos.json"):
         await mongo.db.permisos.replace_one(
@@ -93,6 +105,7 @@ async def semilla(mongo: Mongo, _: argparse.Namespace) -> None:
 
 
 async def superadmin(mongo: Mongo, args: argparse.Namespace) -> None:
+    await _no_es_la_vieja(mongo)
     if await mongo.db.usuarios.count_documents({"esSuperadmin": True}):
         sys.exit("Ya existe un superadmin. Los siguientes se nombran desde la aplicación.")
     email = args.email.strip().lower()

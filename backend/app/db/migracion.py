@@ -21,6 +21,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal
+from io import StringIO
 from pathlib import Path
 from typing import Any
 
@@ -476,12 +477,41 @@ def stock_legado(productos: list[Doc]) -> dict[str, list[tuple[str, int]]]:
 
 
 def stock_conteo(ruta: Path) -> dict[str, list[tuple[str, int]]]:
-    """CSV con columnas sku,bodega,cantidad (bodega: med, gua…)."""
+    """CSV con columnas sku,bodega,cantidad, separado por coma o punto y coma (Excel en
+    español). Un renglón dudoso detiene todo: aquí un error silencioso es stock falso."""
+    crudo = ruta.read_bytes()
+    try:
+        texto = crudo.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        texto = crudo.decode("cp1252")  # como guarda Excel si no se elige UTF-8
+    encabezado = texto.partition("\n")[0]
+    filas = csv.DictReader(StringIO(texto), delimiter=";" if ";" in encabezado else ",")
+    filas.fieldnames = [c.strip().lower() for c in filas.fieldnames or []]
+    if faltan := {"sku", "bodega", "cantidad"} - set(filas.fieldnames):
+        raise MigracionInvalida(f"Al conteo le faltan columnas: {sorted(faltan)}")
+
     salida: dict[str, list[tuple[str, int]]] = {}
-    with ruta.open(encoding="utf-8-sig", newline="") as f:
-        for fila in csv.DictReader(f):
-            if (n := _entero(fila["cantidad"])) > 0:
-                salida.setdefault(fila["bodega"].strip(), []).append((fila["sku"].strip(), n))
+    vistos: set[tuple[str, str]] = set()
+    for fila in filas:
+        sku, bodega, cant = ((fila[c] or "").strip() for c in ("sku", "bodega", "cantidad"))
+        if not (sku or bodega or cant):
+            continue
+        donde = f"Conteo, renglón {filas.line_num}"
+        nombre = _sin_tildes(bodega)
+        clave = BODEGA.get(nombre, nombre)
+        if clave not in BODEGA.values():
+            raise MigracionInvalida(f"{donde}: no existe la bodega {bodega!r}")
+        if not (cant.isascii() and cant.isdigit()):
+            raise MigracionInvalida(
+                f"{donde}: {cant!r} no es una cantidad entera (sin puntos ni comas)"
+            )
+        if (sku, clave) in vistos:
+            raise MigracionInvalida(f"{donde}: {sku} está repetido en {bodega}")
+        vistos.add((sku, clave))
+        if int(cant):
+            salida.setdefault(clave, []).append((sku, int(cant)))
+    if not salida:
+        raise MigracionInvalida("El conteo no trae ninguna cantidad")
     return salida
 
 
@@ -508,6 +538,10 @@ async def migrar(
     if choque := [n for n in nombres if f"{PREFIJO}{n}" in nombres or n.startswith(PREFIJO)]:
         raise MigracionInvalida(f"Ya hay colecciones con prefijo {PREFIJO}: {choque}")
 
+    if (stock == "conteo") != (conteo is not None):
+        raise MigracionInvalida("--stock conteo y --conteo archivo.csv van siempre juntos")
+
+    antes = await huella(db)
     fuente = await leer_fuente(db)
     carga = (
         stock_legado(fuente.get("productos", [])) if stock == "legado"
@@ -519,9 +553,13 @@ async def migrar(
     if not commit:
         return plan
 
+    if await huella(db) != antes:
+        raise MigracionInvalida(
+            "La base cambió al leerla: apaga la plataforma anterior y repite (no se tocó nada)"
+        )
     renombradas = {n: f"{PREFIJO}{n}" for n in nombres}
     await db[MANIFIESTO].insert_one({
-        "_id": "manifiesto", "renombradas": renombradas, "huella": await huella(db),
+        "_id": "manifiesto", "renombradas": renombradas, "huella": antes,
         "estado": "en_curso", "inicio": ahora,
     })  # fmt: skip
     for viejo, nuevo in renombradas.items():
@@ -611,6 +649,12 @@ async def respaldar(mongo: Mongo, destino: str) -> dict[str, int]:
         if docs:
             await otra.get_collection(nombre, codec_options=CRUDO).insert_many(docs)
         cuenta[nombre] = len(docs)
+    # Una colección vacía no se crea en la copia: solo se comparan las que tienen datos
+    original = {n: h for n, h in (await huella(db)).items() if cuenta.get(n)}
+    if await huella(otra) != original:
+        raise MigracionInvalida(
+            f"La copia {destino} no quedó igual a la original: no migres, bórrala y repite"
+        )
     return cuenta
 
 

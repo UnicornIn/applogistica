@@ -40,6 +40,18 @@ En local, los datos de Mongo viven en `backend/.mongo-local/` (ignorada por git)
 
 Mongo **debe ser replica set**: las transacciones lo exigen. Atlas ya lo es; en local, `mongod --replSet rs0` y `rs.initiate()`.
 
+## Producción
+
+Variables del backend: `ENTORNO=produccion`, `MONGODB_URI`, `MONGODB_DB`, `JWT_SECRETO` (32 caracteres o más; no arranca sin él) y `CORS_ORIGENES` con la dirección exacta del frontend. Sin `ENTORNO=produccion` esas protecciones no se activan.
+
+- **Mismo dominio.** La cookie de sesión es `SameSite=Strict`: el frontend y la API deben ser subdominios de `rizosfelices.co`, ambos con https. Con una dirección de otro dominio (`*.vercel.app`) se entra, pero la sesión se pierde al recargar.
+- **Frontend.** `VITE_API_URL` se fija al compilar. Si falta, el sitio sale en modo demostración, con cuentas de prueba.
+- **Detrás de un proxy** hay que pasar la IP real (`uvicorn --proxy-headers --forwarded-allow-ips=<proxy>`); si no, el límite de intentos de login cuenta a todos como una sola IP.
+- **Dos procesos:** la API (`uvicorn app.main:app`) y un solo worker (`python -m app.worker`).
+- **Antes de migrar**, `MONGODB_DB` apunta a una base nueva (`rizos_ops`), nunca a `DatabaseInvetary`. Lo creado ahí no pasa a la migrada.
+
+El día del cambio: apagar la plataforma anterior, `respaldar`, `migrar` (ensayo), `migrar --commit --stock conteo --conteo archivo.csv`, cambiar `MONGODB_DB` a `DatabaseInvetary` y reiniciar los dos procesos. El CSV lleva `sku,bodega,cantidad`. Si algo falla ese día: `revertir`.
+
 ## Calidad
 
 Las pruebas de integración usan una base desechable en un MongoDB con replica set (`TEST_MONGODB_URI`, por defecto `mongodb://localhost:27017/?replicaSet=rs0`). Si no hay Mongo, se saltan.

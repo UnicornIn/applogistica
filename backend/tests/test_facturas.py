@@ -150,4 +150,4 @@ def test_alcance(
     assert len(api.get("/facturas", headers=fact).json()["items"]) == 2
     bodega = entrar(crear_usuario("bodega", bodegas=["med"]))
     assert api.get("/facturas", headers=bodega).status_code == 403
-    assert db.facturas.find_one({"_id": "FV-1"})["total"] == D(11900)
+    assert db.facturas.find_one({"_id": "FV-1"})["total"] == D(11900)  # type: ignore[index]

@@ -8,6 +8,7 @@ import secrets
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from decimal import Decimal
+from pathlib import Path
 from typing import Any
 
 import bcrypt
@@ -19,7 +20,17 @@ from pymongo.database import Database
 
 from app.core.config import Settings
 from app.core.db import Mongo
-from app.db.migracion import MigracionInvalida, construir, huella, migrar, revertir
+from app.db import migracion
+from app.db.__main__ import esquema, semilla
+from app.db.migracion import (
+    MigracionInvalida,
+    construir,
+    huella,
+    migrar,
+    respaldar,
+    revertir,
+    stock_conteo,
+)
 from app.main import create_app
 from tests.conftest import MONGO_OK, URI
 
@@ -189,10 +200,76 @@ def test_migrar_y_revertir_deja_la_base_identica(
         h = {"Authorization": f"Bearer {r.json()['tokenAcceso']}"}
         ids = {p["id"] for p in api.get("/pedidos", headers=h).json()["items"]}
         assert ids == {"OC-1", "OC-2"}
-    assert db.usuarios.find_one({"email": "nacional@cli.co"})["passwordHash"].startswith("$argon2")
+    assert db.usuarios.find_one({"email": "nacional@cli.co"})["passwordHash"].startswith("$argon2")  # type: ignore[index]
 
     _correr(ajustes, revertir)
     assert _correr(ajustes, lambda m: huella(m.db)) == antes
     assert "migracion" not in db.list_collection_names()
     with pytest.raises(MigracionInvalida):
         _correr(ajustes, revertir)
+
+
+def test_respaldo_identico(vieja: tuple[Settings, Database[dict[str, Any]]]) -> None:
+    ajustes, db = vieja
+    destino = f"{db.name}_respaldo"
+    try:
+        cuenta = _correr(ajustes, respaldar, destino=destino)
+        assert cuenta["pedidos"] == 2
+        with pytest.raises(MigracionInvalida, match="ya existe"):
+            _correr(ajustes, respaldar, destino=destino)
+    finally:
+        db.client.drop_database(destino)
+
+
+def test_no_migra_si_la_base_cambia_mientras_se_lee(
+    vieja: tuple[Settings, Database[dict[str, Any]]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ajustes, db = vieja
+    original = migracion.leer_fuente
+
+    async def con_pedido_nuevo(base: Any) -> Any:
+        fuente = await original(base)
+        await base.pedidos.insert_one({"id": "PED-TARDE"})  # la plataforma vieja sigue prendida
+        return fuente
+
+    monkeypatch.setattr(migracion, "leer_fuente", con_pedido_nuevo)
+    with pytest.raises(MigracionInvalida, match="cambió"):
+        _correr(ajustes, migrar, commit=True)
+    assert not [n for n in db.list_collection_names() if n.startswith("legado_")]
+
+
+@pytest.mark.parametrize("comando", [esquema, semilla])
+def test_no_se_prepara_encima_de_la_vieja(
+    vieja: tuple[Settings, Database[dict[str, Any]]], comando: Any
+) -> None:
+    ajustes, db = vieja
+    colecciones = set(db.list_collection_names())
+    with pytest.raises(SystemExit):
+        _correr(ajustes, comando, _=None)
+    assert set(db.list_collection_names()) == colecciones
+
+
+def test_conteo_sin_archivo_no_migra(
+    vieja: tuple[Settings, Database[dict[str, Any]]],
+) -> None:
+    with pytest.raises(MigracionInvalida, match="juntos"):
+        _correr(vieja[0], migrar, commit=True, stock="conteo")
+
+
+def test_conteo_de_excel(tmp_path: Path) -> None:
+    csv = tmp_path / "c.csv"
+    csv.write_bytes(
+        "SKU;Bodega;Cantidad\nP002;Medellín;40\nP002;gua;5\nP003;gua;0\n".encode("cp1252")
+    )
+    assert stock_conteo(csv) == {"med": [("P002", 40)], "gua": [("P002", 5)]}
+
+
+@pytest.mark.parametrize(
+    "renglones",
+    ["P002,Bogota,4", "P002,med,1.200", "P002,med,-4", "P002,med,4\nP002,Medellin,5", "P002,med,"],
+)
+def test_conteo_dudoso_se_detiene(tmp_path: Path, renglones: str) -> None:
+    csv = tmp_path / "c.csv"
+    csv.write_text(f"sku,bodega,cantidad\n{renglones}\n", encoding="utf-8")
+    with pytest.raises(MigracionInvalida):
+        stock_conteo(csv)
