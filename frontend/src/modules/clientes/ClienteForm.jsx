@@ -3,9 +3,13 @@ import { TIPOS_CLI } from '../../lib/constants.js';
 import { L, cli, bodegas, cfg } from '../../lib/data.js';
 import { db } from '../../services/db.js';
 import { N, safeId } from '../../lib/format.js';
+import { S } from '../../lib/store.js';
+import { openModal, closeModal, run, go, toast } from '../../lib/ui.js';
+import { MODO_SERVIDOR } from '../../services/api.js';
+import * as usuarios from '../../services/usuarios.js';
+import { Clave, correoEnUso, mostrarAcceso } from '../usuarios/UsuarioServidor.jsx';
 
 const TIPOS_DOC = ['NIT', 'CC', 'CE', 'Pasaporte'];
-import { openModal, closeModal, run, go } from '../../lib/ui.js';
 
 /* Líneas del catálogo sin repetir por mayúsculas: "SPECIAL" y "Special" son la misma. */
 const lineas = () => [...new Map(L('productos').filter(p => p.linea).map(p => [p.linea.trim().toLowerCase(), p.linea.trim()])).values()].sort((a, b) => a.localeCompare(b));
@@ -39,16 +43,51 @@ function Multiplos({ filas, setFilas }){
   </>);
 }
 
+/* Alta en un solo paso: el cliente (la empresa) y la persona que entra a pedir por ella.
+   Solo el superadmin pone contraseñas, así que solo a él le aparece. */
+function Acceso({ on, setOn, clave, setClave }){
+  return (<>
+    <h3>Acceso a la plataforma</h3>
+    <label className="inline"><input type="checkbox" checked={on} onChange={e => setOn(e.target.checked)} /> Crear su acceso para que haga sus pedidos</label>
+    {on ? <>
+      <div className="grid2">
+        <div><label htmlFor="cf-an">Nombre de quien entra</label><input id="cf-an" name="accNombre" placeholder="Si lo dejas vacío, usamos el contacto" /></div>
+        <div><label htmlFor="cf-ae">Correo para entrar</label><input id="cf-ae" name="accEmail" type="email" placeholder="Si lo dejas vacío, usamos el correo del cliente" /></div>
+      </div>
+      <Clave valor={clave} setValor={setClave} id="cf-ak" />
+      <p className="help">No hay que crearlo otra vez en Usuarios: allí aparece solo, junto a los de tu equipo.</p>
+    </> : <p className="help">Puedes darle acceso después, desde su ficha.</p>}
+  </>);
+}
+
 function Form({ x }){
   const v = k => x[k] ?? '';
   const [filas, setFilas] = useState(() => filasIniciales(x.multiplos));
+  const conAcceso = !x.id && MODO_SERVIDOR && S.isOwner;
+  const [acceso, setAcceso] = useState(conAcceso);
+  const [clave, setClave] = useState(() => (conAcceso ? usuarios.claveTemporal() : ''));
   const submit = async ev => {
     ev.preventDefault(); const e = ev.currentTarget.elements;
     const ex = x.id ? cli(x.id) : null;
     const base = ex ? Object.fromEntries(Object.entries(ex).filter(([k]) => k !== 'id')) : {};
     const data = { ...base, nombre: e.nombre.value.trim(), tipo: e.tipo.value, tipoDocumento: e.tipoDocumento.value, nit: e.nit.value.trim(), digitoVerificacion: e.dv.value.trim(), razonSocial: e.razonSocial.value.trim(), emailFacturacion: e.emailFacturacion.value.trim(), plazoDias: Math.max(0, Math.floor(N(e.plazoDias.value))), ciudad: e.ciudad.value.trim(), direccion: e.direccion.value.trim(), contacto: e.contacto.value.trim(), telefono: e.telefono.value.trim(), email: e.email.value.trim(), bodegaId: e.bodegaId.value, descuento: N(e.descuento.value), pedidoMinimo: N(e.pedidoMinimo.value), minimoIncluyeIva: e.minimoIva.value === 'con', moneda: e.moneda.value, aplicaIva: e.aplicaIva.checked, multiplos: Object.fromEntries(filas.map(f => [f.linea.trim(), Math.floor(N(f.n))]).filter(([l, n]) => l && n > 1)), activo: e.activo.checked, precios: ex?.precios || {}, creado: ex?.creado || Date.now() };
     const id = ex ? ex.id : safeId((data.nit || data.nombre) + '-' + Math.random().toString(36).slice(2, 5));
-    if(await run(() => db.doc('clientes/' + id).set(data), ex ? 'Cliente actualizado.' : 'Cliente creado.')){ closeModal(); if(!ex) go('cliente', id, 'precios'); }
+    let u = null;
+    if(acceso){
+      u = { nombre: e.accNombre.value.trim() || data.contacto || data.nombre, email: e.accEmail.value.trim() || data.email };
+      if(!u.email){ toast('Escribe el correo con el que va a entrar, o quita la opción de crear su acceso.', true); return; }
+      if(correoEnUso(u.email)){ toast(`Ya hay un usuario con el correo ${u.email}. Usa otro para el acceso.`, true); return; }
+      if(clave.length < 10){ toast('La contraseña temporal necesita al menos 10 caracteres.', true); return; }
+    }
+    if(!await run(() => db.doc('clientes/' + id).set(data), ex ? 'Cliente actualizado.' : 'Cliente creado.')) return;
+    closeModal();
+    if(ex) return;
+    go('cliente', id, 'precios');
+    if(!u) return;
+    // Si esto falla el cliente ya quedó: se va a su ficha, donde está el botón para darle acceso.
+    const datos = { ...u, rolId: 'distribuidor', etiqueta: null, activo: true, alcance: { bodegas: [], clientes: [id] }, permisosExtra: [], permisosNegados: [] };
+    if(await run(() => usuarios.crearUsuario(datos, clave))) mostrarAcceso(u.email, clave);
+    else go('cliente', id, 'resumen');
   };
   return (
     <form onSubmit={submit}>
@@ -83,8 +122,9 @@ function Form({ x }){
       <p className="help">Si este distribuidor debe pedir una línea en cajas (por ejemplo Men de 6 en 6 y Special de 12 en 12), pon el número. Vacío o 1 = cualquier cantidad. Puedes agregar las líneas que quieras; se comparan sin importar mayúsculas.</p>
       <Multiplos filas={filas} setFilas={setFilas} />
       <p className="help">Los precios especiales y las listas se fijan en la ficha del cliente, pestaña Precios. Un cliente que compra en otra moneda distinta a la del PVP necesita una lista en su moneda.</p>
+      {conAcceso && <Acceso on={acceso} setOn={setAcceso} clave={clave} setClave={setClave} />}
       <label className="inline"><input type="checkbox" name="activo" defaultChecked={x.activo !== false} /> Cliente activo</label>
-      <div className="btns"><button className="btn pk" type="submit">{x.id ? 'Guardar cambios' : 'Crear cliente'}</button></div>
+      <div className="btns"><button className="btn pk" type="submit">{x.id ? 'Guardar cambios' : acceso ? 'Crear cliente y su acceso' : 'Crear cliente'}</button></div>
     </form>
   );
 }

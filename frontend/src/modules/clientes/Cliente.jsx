@@ -15,6 +15,7 @@ import Clientes from './Clientes.jsx';
 import { SALIO } from '../../lib/constants.js';
 import PreciosCliente from './PreciosCliente.jsx';
 import { MODO_SERVIDOR } from '../../services/api.js';
+import { openAccesoCliente, openUsuarioServidor } from '../usuarios/UsuarioServidor.jsx';
 
 const TABS = { resumen: 'Resumen', precios: 'Precios', pedidos: 'Pedidos', devoluciones: 'Devoluciones' };
 
@@ -23,6 +24,7 @@ function Resumen({ x }){
   const comprado = P.filter(p => SALIO.includes(p.estado)).reduce((s, p) => s + N(p.total), 0);
   const ult = [...P].sort((a, b) => (b.fechas?.recibido || 0) - (a.fechas?.recibido || 0))[0];
   const users = L('usuarios').filter(u => u.clienteId === x.id);
+  const gestiona = MODO_SERVIDOR && S.isOwner;
   const kv = [['Bodega de despacho', bod(x.bodegaId) ? bodName(x.bodegaId) : 'Sin asignar'], ['NIT', x.nit], ['Dirección', x.direccion], ['Contacto', x.contacto], ['Teléfono', x.telefono], ['Correo', x.email], ['Descuento general', N(x.descuento) + '%'], ['Pedido mínimo', x.pedidoMinimo ? `${money(x.pedidoMinimo, x.moneda)} ${x.minimoIncluyeIva ? 'con IVA' : 'sin IVA'}` : 'Sin mínimo'], ['IVA', x.aplicaIva === false ? 'No paga IVA' : 'Paga IVA'], ['Moneda', x.moneda || 'COP'], ['Múltiplos', Object.entries(x.multiplos || {}).map(([l, n]) => `${l} de ${n} en ${n}`).join(' · ') || 'Libre']];
   return (<>
     <div className="stats">
@@ -31,9 +33,11 @@ function Resumen({ x }){
       <div className="stat static"><b className="m">{ult ? fd(ult.fechas?.recibido) : '—'}</b><span>Último pedido</span></div>
     </div>
     <div className="kv" style={{ marginTop: 18 }}>{kv.map(([a, b]) => <div key={a}><span>{a}</span><b>{b || '—'}</b></div>)}</div>
-    <h3>Usuarios con acceso</h3>
-    {users.length ? <Table heads={['Usuario', 'Estado']} rows={users.map(u => <tr key={u.id}><td><Uname id={u.id} />{u.etiqueta ? <> <span className="sub">{u.etiqueta}</span></> : null}</td><td>{u.activo === false ? 'Inactivo' : 'Activo'}</td></tr>)} />
-      : <Empty>Nadie de este cliente tiene acceso todavía. Asígnalo en Usuarios.</Empty>}
+    <h3>Acceso a la plataforma</h3>
+    <p className="help">Las personas que entran a pedir por este cliente. Son las mismas que aparecen en Usuarios.</p>
+    {users.length ? <><Table heads={['Persona', 'Estado', ...(gestiona ? [''] : [])]} rows={users.map(u => <tr key={u.id}><td><Uname id={u.id} /><div className="sub">{[u.email, u.etiqueta].filter(Boolean).join(' · ')}</div></td><td>{u.activo === false ? 'Inactivo' : 'Activo'}</td>{gestiona && <td className="r"><button className="btn sm" onClick={() => openUsuarioServidor(u.id)}>Editar o cambiar contraseña</button></td>}</tr>)} />
+      {gestiona && <div className="btns"><button className="btn" onClick={() => openAccesoCliente(x)}>Agregar otra persona</button></div>}</>
+      : <Empty btn={gestiona ? <button className="btn pk" onClick={() => openAccesoCliente(x)}>Dar acceso</button> : null}>{gestiona ? 'Nadie de este cliente puede entrar todavía.' : 'Nadie de este cliente puede entrar todavía. El superadmin le da el acceso.'}</Empty>}
   </>);
 }
 
