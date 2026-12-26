@@ -49,7 +49,8 @@ def test_ruta_inexistente_es_not_found() -> None:
 
 
 def test_id_de_pedido_tiene_formato_y_no_colisiona() -> None:
-    ahora = datetime(2026, 10, 20, tzinfo=UTC)
+    # 8 p. m. del 20 en Colombia, aunque en UTC ya sea 21
+    ahora = datetime(2026, 10, 21, 1, tzinfo=UTC)
     ids = {id_pedido(ahora) for _ in range(500)}
     assert all(i.startswith("OC-261020-") and len(i) == 14 for i in ids)
     assert len(ids) > 490  # 32^4 combinaciones en el mismo segundo

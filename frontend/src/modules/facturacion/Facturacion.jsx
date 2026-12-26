@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { S, bump } from '../../lib/store.js';
 import { L, cfg, cli, bodName } from '../../lib/data.js';
-import { inR } from '../../lib/rango.js';
+import { inR, rango } from '../../lib/rango.js';
 import { N, money, fd, fdt } from '../../lib/format.js';
 import { openPedido, openFactura, run } from '../../lib/ui.js';
 import { MODO_SERVIDOR } from '../../services/api.js';
@@ -37,11 +37,12 @@ const SIIGO = f => f.estado === 'anulada' ? 'Anulada' : f.siigo?.estado === 'emi
 function FacturasServidor({ P }){
   const [F, setF] = useState(null);
   const [vuelta, setVuelta] = useState(0);
+  const [desde, hasta] = rango();
   useEffect(() => {
     let vivo = true;
-    facturas.listar().then(d => { if(vivo) setF(d); }, () => { if(vivo) setF([]); });
+    facturas.listar({ desde, hasta }).then(d => { if(vivo) setF(d); }, () => { if(vivo) setF([]); });
     return () => { vivo = false; };
-  }, [vuelta, P.length]);
+  }, [vuelta, P.length, desde, hasta]);
   const facturar = async p => { let f; if(await run(async () => { f = await facturas.crear(p.id); }, `Factura generada para ${p.id}.`)){ setVuelta(v => v + 1); openFactura(f.id); } };
   const cola = P.filter(porFacturar).sort((a, b) => (a.fechas?.despachado || 0) - (b.fechas?.despachado || 0));
   const hist = (F || []).filter(f => inR(Date.parse(f.fecha)));

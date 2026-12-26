@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { S, bump } from '../../lib/store.js';
 import { ACTIVE } from '../../lib/constants.js';
 import { L, cli, bodegas, esInternacional } from '../../lib/data.js';
@@ -8,8 +7,7 @@ import { go } from '../../lib/ui.js';
 import { Head, Empty } from '../../components/ui.jsx';
 import DateBar from '../../components/DateBar.jsx';
 import PedidosTable from './PedidosTable.jsx';
-import { MODO_SERVIDOR } from '../../services/api.js';
-import { hayMasPedidos, historialCliente } from '../../services/dbServidor.js';
+import useHistorial from './useHistorial.js';
 
 const FILTROS = {
   activos:    ['En curso',    p => ACTIVE.includes(p.estado)],
@@ -18,22 +16,6 @@ const FILTROS = {
   cancelado:  ['Cancelados',  p => p.estado === 'cancelado'],
   todos:      ['Todos',       () => true]
 };
-
-/* La lista trae los pedidos más recientes. Si hay más viejos y se elige un cliente, se
-   piden todos los suyos: el historial y los totales tienen que estar completos. */
-function useHistorial(clienteId){
-  const recientes = L('pedidos');
-  const pedir = MODO_SERVIDOR && !!clienteId && hayMasPedidos();
-  const [h, setH] = useState({ clienteId: '', docs: null, error: false });
-  useEffect(() => {
-    if(!pedir) return;
-    let vivo = true;
-    historialCliente(clienteId).then(docs => { if(vivo) setH({ clienteId, docs, error: false }); }, () => { if(vivo) setH({ clienteId, docs: null, error: true }); });
-    return () => { vivo = false; };
-  }, [clienteId, pedir, recientes]);
-  const mio = pedir && h.clienteId === clienteId;
-  return { pedidos: mio && h.docs ? h.docs : recientes, cargando: pedir && !mio, parcial: MODO_SERVIDOR && hayMasPedidos() && !(mio && h.docs) };
-}
 
 /* Cuánto suman los pedidos, por moneda: pesos y dólares nunca se mezclan. */
 function porMoneda(list){
@@ -88,7 +70,7 @@ export default function Pedidos({ c }){
         </button>
       ))}
     </div>
-    {cargando ? <p className="sub">Cargando todo el historial…</p> : totales.map(t => (
+    {cargando ? <p className="sub">Cargando el historial…</p> : totales.map(t => (
       <div key={t.moneda} className="kv totales">
         <div><span>{f === 'cancelado' ? 'Pedidos cancelados' : 'Pedidos'}{totales.length > 1 ? ` en ${t.moneda}` : ''}</span><b>{t.n}</b></div>
         <div><span>Subtotal sin IVA</span><b>{money(t.subtotal, t.moneda)}</b></div>
@@ -96,7 +78,7 @@ export default function Pedidos({ c }){
         <div><span>{f === 'cancelado' ? 'Total cancelado' : 'Total generado'}</span><b className="gr">{money(t.total, t.moneda)}</b></div>
       </div>))}
     {f !== 'cancelado' && cancelados > 0 && <p className="sub">{cancelados === 1 ? 'Hay 1 pedido cancelado que no suma' : `Hay ${cancelados} pedidos cancelados que no suman`} en el total.</p>}
-    {parcial && !cargando && <div className="note bk">Aquí están solo los pedidos más recientes, así que los totales no incluyen los más viejos.{esDist ? '' : ' Elige un distribuidor para ver todo su historial.'}</div>}
+    {parcial && !cargando && <div className="note bk">Aquí están solo los pedidos más recientes, así que los totales no incluyen los más viejos.{esDist ? '' : ' Elige un distribuidor o unas fechas para ver el historial completo.'}</div>}
     {list.length ? <PedidosTable list={list} c={c} /> : <Empty btn={esDist ? nuevo('Hacer un pedido') : null}>No hay pedidos con estos filtros.</Empty>}
   </>);
 }

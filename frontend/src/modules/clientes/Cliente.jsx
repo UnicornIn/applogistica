@@ -8,6 +8,7 @@ import { go, run } from '../../lib/ui.js';
 import { Head, Table, Empty, Uname } from '../../components/ui.jsx';
 import DateBar from '../../components/DateBar.jsx';
 import PedidosTable from '../pedidos/PedidosTable.jsx';
+import useHistorial from '../pedidos/useHistorial.js';
 import { DEV_EST } from '../devoluciones/constants.js';
 import { openDev } from '../devoluciones/DevolucionDetalle.jsx';
 import { openClienteEditar } from './ClienteForm.jsx';
@@ -60,6 +61,12 @@ function Precios({ x }){
     </form></>);
 }
 
+function PedidosDe({ x }){
+  const { pedidos, cargando } = useHistorial(x.id);
+  const P = pedidos.filter(p => p.clienteId === x.id && inR(p.fechas?.recibido)).sort((a, b) => (b.fechas?.recibido || 0) - (a.fechas?.recibido || 0));
+  return <><DateBar label="Fecha del pedido" />{P.length ? <PedidosTable list={P} c={{ rol: 'distribuidor' }} /> : <Empty>{cargando ? 'Cargando el historial…' : 'No hay pedidos en estas fechas.'}</Empty>}</>;
+}
+
 export default function Cliente({ c, param }){
   const x = cli(param);
   if(!x){ S.view = 'clientes'; return <Clientes />; }
@@ -68,10 +75,7 @@ export default function Cliente({ c, param }){
   let body = null;
   if(tab === 'resumen') body = <Resumen x={x} />;
   if(tab === 'precios' && admin) body = MODO_SERVIDOR ? <PreciosCliente key={x.id} x={x} /> : <Precios key={x.id} x={x} />;
-  if(tab === 'pedidos'){
-    const P = L('pedidos').filter(p => p.clienteId === x.id && inR(p.fechas?.recibido)).sort((a, b) => (b.fechas?.recibido || 0) - (a.fechas?.recibido || 0));
-    body = <><DateBar label="Fecha del pedido" />{P.length ? <PedidosTable list={P} c={{ rol: 'distribuidor' }} /> : <Empty>No hay pedidos en estas fechas.</Empty>}</>;
-  }
+  if(tab === 'pedidos') body = <PedidosDe key={x.id} x={x} />;
   if(tab === 'devoluciones' && veDevoluciones()){
     const D = L('devoluciones').filter(d => d.clienteId === x.id);
     body = D.length ? <Table heads={['Devolución', 'Pedido', 'Motivo', 'Paso', ['Valor', 'r']]}

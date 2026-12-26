@@ -349,6 +349,36 @@ def test_kardex_con_saldo_corrido(api: TestClient, admin: dict[str, str]) -> Non
     assert (k["saldoInicial"], k["entradas"], k["salidas"], k["saldoFinal"]) == (0, 10, 2, 8)
 
 
+def test_kardex_por_fechas_y_recortado(
+    api: TestClient, admin: dict[str, str], db: Db, catalogo: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for cant in (10, 5, 3, 2):
+        cargar(api, admin, [{"item": "P002", "cant": cant}])
+    # Uno por día, del 23 al 26: el 24 al empezar el día y el 25 en su último instante
+    horas = ["2026-12-23T12:00", "2026-12-24T05:00", "2026-12-26T04:59", "2026-12-26T15:00"]
+    movs = list(db.movimientos.find({"lineas.item": "P002"}).sort("_id", 1))
+    for m, h in zip(movs, horas, strict=True):
+        fecha = datetime.fromisoformat(h + ":00+00:00")
+        db.movimientos.update_one({"_id": m["_id"]}, {"$set": {"fecha": fecha}})
+
+    def ver(desde: str = "", hasta: str = "") -> tuple[list[int], int, int]:
+        p = {"bodegaId": "med", "item": "P002"}
+        p |= {"desde": f"{desde}T05:00:00Z"} if desde else {}
+        p |= {"hasta": f"{hasta}T05:00:00Z"} if hasta else {}
+        k = api.get("/inventario/kardex", params=p, headers=admin).json()
+        return [f["cant"] for f in k["filas"]], k["saldoInicial"], k["saldoFinal"]
+
+    assert ver() == ([10, 5, 3, 2], 0, 20)
+    assert ver("2026-12-24", "2026-12-25") == ([5], 10, 15)  # solo el 24
+    assert ver("2026-12-24", "2026-12-26") == ([5, 3], 10, 18)
+    assert ver("2026-12-24") == ([5, 3, 2], 10, 20)
+    assert ver(hasta="2026-12-24") == ([10], 0, 10)
+    # Si no caben todos quedan los más recientes, con el saldo correcto
+    monkeypatch.setattr("app.modules.inventario.service.TOPE_KARDEX", 2)
+    assert ver() == ([3, 2], 15, 20)
+    assert ver(hasta="2026-12-26") == ([5, 3], 10, 18)
+
+
 @pytest.mark.usefixtures("catalogo")
 def test_movimientos_paginados(api: TestClient, admin: dict[str, str]) -> None:
     for _ in range(3):

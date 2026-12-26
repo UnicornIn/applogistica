@@ -44,14 +44,15 @@ class InventarioRepository:
         return [m async for m in cursor]
 
     async def saldo_antes(
-        self, bodega: str, clase: str, item: str | None, fecha: datetime
+        self, bodega: str, clase: str, item: str | None, fecha: datetime | None
     ) -> Decimal:
+        """Saldo antes de `fecha`; sin fecha, el de ahora."""
         coincide: Doc = {"lineas.clase": clase}
         if item:
             coincide["lineas.item"] = item
         filas = await self.db.movimientos.aggregate(
             [
-                {"$match": {"bodegaId": bodega, "fecha": {"$lt": fecha}}},
+                {"$match": {"bodegaId": bodega, **({"fecha": {"$lt": fecha}} if fecha else {})}},
                 {"$unwind": "$lineas"},
                 {"$match": coincide},
                 {"$group": {"_id": None, "total": {"$sum": "$lineas.cant"}}},
@@ -68,6 +69,7 @@ class InventarioRepository:
         item: str | None,
         tope: int,
     ) -> list[Doc]:
+        """Los `tope` más recientes del rango, del más viejo al más nuevo."""
         filtro: Doc = {"bodegaId": bodega}
         rango: Doc = {}
         if desde:
@@ -78,8 +80,8 @@ class InventarioRepository:
             filtro["fecha"] = rango
         if item:
             filtro["lineas.item"] = item
-        cursor = self.db.movimientos.find(filtro).sort([("fecha", ASCENDING), ("_id", ASCENDING)])
-        return [m async for m in cursor.limit(tope)]
+        cursor = self.db.movimientos.find(filtro).sort([("fecha", DESCENDING), ("_id", DESCENDING)])
+        return [m async for m in cursor.limit(tope)][::-1]
 
     # ── saldos por lote ──────────────────────────────────────────────────────
 

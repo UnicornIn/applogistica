@@ -123,9 +123,13 @@ export async function refrescarPedidos(){
   guardar('pedidos', docs);
 }
 
-/* Todos los pedidos de un cliente, sin el tope de los recientes. */
-export const historialCliente = clienteId =>
-  paginasDePedidos({ clienteId }, Infinity).then(r => r.docs.map(d => aPantalla('pedidos', d)));
+/* Todos los pedidos de un cliente o de unas fechas (ms, incluidas), sin el tope de los recientes. */
+export const historialPedidos = ({ clienteId, desde, hasta }) =>
+  paginasDePedidos({
+    ...(clienteId ? { clienteId } : {}),
+    ...(Number.isFinite(desde) ? { desde: new Date(desde).toISOString() } : {}),
+    ...(Number.isFinite(hasta) ? { hasta: new Date(hasta + 1).toISOString() } : {}),
+  }, Infinity).then(r => r.docs.map(d => aPantalla('pedidos', d)));
 
 export async function refrescarOperacion(){
   await Promise.all(OPERACION.map(async c => guardar(c, await siPuede(pedir('GET', `/${c}`)))));

@@ -88,7 +88,7 @@ export default function Kardex({ c }){
             {item && <td className="r"><b>{num(saldo)}</b></td>}
             <td><Uname id={m.usuario} /></td>
           </tr>))} />
-      {(rows.length > MAX || srv?.truncado) && <p className="sub">Se muestran los movimientos más recientes. Acota las fechas para ver el resto.</p>}
+      {(rows.length > MAX || srv?.truncado) && <p className="sub">Se muestran los movimientos más recientes{srv?.truncado ? ', y las entradas y salidas del periodo suman solo esos' : ''}. Acota las fechas para ver el resto.</p>}
     </>)}
   </>);
 }

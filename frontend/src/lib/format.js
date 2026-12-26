@@ -14,7 +14,7 @@ export const num = n => NF.format(Number(n)||0);
 export const DAY = 864e5;
 export const fd = ms => ms ? new Date(ms).toLocaleDateString('es-CO',{day:'2-digit',month:'short',year:'numeric'}) : '—';
 export const fdt = ms => ms ? new Date(ms).toLocaleString('es-CO',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '—';
-export const ymd = () => new Date().toISOString().slice(2,10).replace(/-/g,'');
+export const ymd = () => toDI(Date.now()).slice(2).replace(/-/g,''); // día local, no UTC
 export const rid = p => `${p}-${ymd()}-${Math.random().toString(36).slice(2,6).toUpperCase()}`;
 export const safeId = s => { let x = String(s||'').trim().replace(/[^A-Za-z0-9_\-.~:@+]/g,'-').slice(0,150); if(!x || x==='.' || x==='..') x = 'id'+Date.now(); return x; };
 export const toDI = ms => { const d=new Date(ms); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };

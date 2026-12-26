@@ -391,31 +391,40 @@ class InventarioService:
         """Saldo inicial antes de `desde` y cada línea del rango con el saldo después."""
         ctx.exigir("kardex.ver")
         self._bodega_visible(ctx, bodega)
-        saldo = await self.repo.saldo_antes(bodega, clase, item, desde) if desde else CERO
-        inicial = saldo
         entradas = salidas = CERO
         filas: list[Doc] = []
         movs = await self.repo.movimientos_rango(bodega, desde, hasta, item, TOPE_KARDEX + 1)
-        for m in movs[:TOPE_KARDEX]:
-            for ln in m["lineas"]:
-                if ln["clase"] != clase or (item and ln["item"] != item):
-                    continue
-                saldo += ln["cant"]
-                if ln["cant"] > 0:
-                    entradas += ln["cant"]
-                else:
-                    salidas -= ln["cant"]
-                filas.append(
-                    {
-                        "movimientoId": m["_id"], "tipo": m["tipo"], "fecha": m["fecha"],
-                        "ref": m.get("ref"), "nota": m.get("nota"), "usuarioId": m["usuarioId"],
-                        "item": ln["item"], "lote": ln["lote"], "cant": ln["cant"], "saldo": saldo,
-                    }
-                )  # fmt: skip
+        truncado = len(movs) > TOPE_KARDEX
+        lineas = [
+            (m, ln)
+            for m in movs[-TOPE_KARDEX:]
+            for ln in m["lineas"]
+            if ln["clase"] == clase and (not item or ln["item"] == item)
+        ]
+        if truncado:
+            # Faltan los más viejos: el saldo se cuenta hacia atrás desde el final
+            final = await self.repo.saldo_antes(bodega, clase, item, hasta)
+            saldo = final - sum((ln["cant"] for _, ln in lineas), CERO)
+        else:
+            saldo = await self.repo.saldo_antes(bodega, clase, item, desde) if desde else CERO
+        inicial = saldo
+        for m, ln in lineas:
+            saldo += ln["cant"]
+            if ln["cant"] > 0:
+                entradas += ln["cant"]
+            else:
+                salidas -= ln["cant"]
+            filas.append(
+                {
+                    "movimientoId": m["_id"], "tipo": m["tipo"], "fecha": m["fecha"],
+                    "ref": m.get("ref"), "nota": m.get("nota"), "usuarioId": m["usuarioId"],
+                    "item": ln["item"], "lote": ln["lote"], "cant": ln["cant"], "saldo": saldo,
+                }
+            )  # fmt: skip
         return {
             "bodegaId": bodega, "clase": clase, "item": item,
             "saldoInicial": inicial, "entradas": entradas, "salidas": salidas, "saldoFinal": saldo,
-            "filas": filas, "truncado": len(movs) > TOPE_KARDEX,
+            "filas": filas, "truncado": truncado,
         }  # fmt: skip
 
 
