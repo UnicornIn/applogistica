@@ -19,7 +19,7 @@ export const NAV = {
     ['Maestros',[['clientes','Clientes'],['catalogo','Catálogo'],['listas','Listas de precio'],['shopify','Tienda web']]],
     ['Sistema',[['usuarios','Usuarios'],['config','Configuración']]]
   ],
-  distribuidor:[[null,[['nuevo','Nuevo pedido'],['pedidos','Mis pedidos'],['devoluciones','Devoluciones']]]],
+  distribuidor:[[null,[['nuevo','Nuevo pedido'],['pedidos','Mis pedidos']]]],
   bodega:[[null,[['preparar','Pedidos por despachar'],['traslados','Traslados'],['devoluciones','Devoluciones'],['inventario','Inventario'],['kardex','Kardex']]]],
   planta:[[null,[['plan','Plan de producción'],['produccion','Órdenes de producción'],['inventario','Inventario planta'],['kardex','Kardex']]]],
   calidad:[[null,[['calidad','Liberación de lotes'],['produccion','Órdenes de producción']]]],

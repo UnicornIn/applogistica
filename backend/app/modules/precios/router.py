@@ -12,6 +12,8 @@ from fastapi import APIRouter, Depends, Header, Query, Response, status
 from app.core import salida
 from app.core.deps import DbDep, MongoDep
 from app.modules.auth.deps import ContextoDep
+from app.modules.inventario.repository import InventarioRepository
+from app.modules.inventario.service import InventarioService
 from app.modules.precios import schemas as e
 from app.modules.precios.repository import PreciosRepository
 from app.modules.precios.service import PreciosService
@@ -23,7 +25,12 @@ def get_servicio(db: DbDep, mongo: MongoDep) -> PreciosService:
     return PreciosService(PreciosRepository(db), mongo)
 
 
+def get_inventario(db: DbDep, mongo: MongoDep) -> InventarioService:
+    return InventarioService(InventarioRepository(db), mongo)
+
+
 ServicioDep = Annotated[PreciosService, Depends(get_servicio)]
+InventarioDep = Annotated[InventarioService, Depends(get_inventario)]
 ClaveDep = Annotated[str | None, Header(alias="Idempotency-Key")]
 VersionDep = Annotated[int | None, Header(alias="If-Match")]
 IdQ = Annotated[str | None, Query(max_length=60)]
@@ -34,9 +41,14 @@ def _items(docs: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 @router.post("/cotizar")
-async def cotizar(datos: e.Cotizar, ctx: ContextoDep, servicio: ServicioDep) -> dict[str, Any]:
-    """Previsualización del carrito con precios del servidor. No reserva nada."""
-    return dict(salida.numeros(await servicio.cotizar(ctx, datos)))
+async def cotizar(
+    datos: e.Cotizar, ctx: ContextoDep, servicio: ServicioDep, inventario: InventarioDep
+) -> dict[str, Any]:
+    """Previsualización del carrito con precios del servidor. No reserva nada.
+    `sinStock` dice qué productos no alcanzan, no cuánto hay."""
+    cot = await servicio.cotizar(ctx, datos)
+    faltan = await inventario.no_alcanza(datos.clienteId, [(i.sku, i.cant) for i in datos.items])
+    return dict(salida.numeros({**cot, "sinStock": faltan}))
 
 
 @router.get("/resolver")

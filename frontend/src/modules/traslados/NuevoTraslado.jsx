@@ -1,17 +1,16 @@
 import { useState } from 'react';
 import { bodegas, activos, prodName } from '../../lib/data.js';
 import { dispB } from '../../lib/inventory.js';
-import { db } from '../../services/db.js';
-import { S } from '../../lib/store.js';
-import { N, num, rid } from '../../lib/format.js';
+import * as traslados from '../../services/traslados.js';
+import { N, num } from '../../lib/format.js';
 import { openModal, closeModal, toast, run } from '../../lib/ui.js';
 import { Table } from '../../components/ui.jsx';
 
 function Form(){
-  const bs = bodegas();
+  const bs = bodegas().filter(b => b.activo !== false);
   const [origen, setOrigen] = useState(bs[0].id);
   const [destino, setDestino] = useState(bs[1].id);
-  const [q, setQ] = useState({}); const [nota, setNota] = useState('');
+  const [q, setQ] = useState({}); const [nota, setNota] = useState(''); const [enviando, setEnviando] = useState(false);
   const cambiarOrigen = v => { setOrigen(v); setQ({}); };
   const submit = async e => {
     e.preventDefault();
@@ -19,8 +18,11 @@ function Form(){
     const items = activos().map(p => ({ sku: p.id, cant: Math.floor(N(q[p.id])) })).filter(i => i.cant > 0);
     if(!items.length){ toast('Agrega al menos un producto.', true); return; }
     const over = items.find(i => i.cant > dispB(origen, i.sku)); if(over){ toast(`No hay suficiente ${prodName(over.sku)} en el origen.`, true); return; }
-    const id = rid('T');
-    if(await run(() => db.doc('traslados/' + id).set({ origen, destino, items, nota: nota.trim(), estado: 'pendiente', fechas: { creado: Date.now() }, creadoPor: S.me?.id || '' }), 'Traslado creado. La bodega de origen ya lo ve en su cola.')) closeModal();
+    if(enviando) return;
+    setEnviando(true);
+    const ok = await run(() => traslados.crear({ origen, destino, items, nota: nota.trim() || null }), 'Traslado creado. La bodega de origen ya lo ve en su cola.');
+    setEnviando(false);
+    if(ok) closeModal();
   };
   return (
     <form onSubmit={submit}>
@@ -36,11 +38,11 @@ function Form(){
               <td className="r"><input type="number" min="0" max={d} disabled={!d} value={q[p.id] ?? ''} onChange={e => setQ({ ...q, [p.id]: e.target.value })} aria-label={'Trasladar ' + p.nombre} /></td></tr>); })} />
       </div>
       <label htmlFor="tr-n">Nota</label><input id="tr-n" value={nota} onChange={e => setNota(e.target.value)} />
-      <div className="btns"><button className="btn pk" type="submit">Crear traslado</button></div>
+      <div className="btns"><button className="btn pk" type="submit" disabled={enviando}>{enviando ? 'Creando…' : 'Crear traslado'}</button></div>
     </form>
   );
 }
 export function openNuevoTraslado(){
-  if(bodegas().length < 2){ toast('Necesitas al menos dos bodegas.', true); return; }
+  if(bodegas().filter(b => b.activo !== false).length < 2){ toast('Necesitas al menos dos bodegas.', true); return; }
   openModal('Nuevo traslado', <Form />, { wide: true });
 }

@@ -197,7 +197,8 @@ Hasta esta fase el frontend refresca por consulta periódica.
 
 ## Fase 6 — Resto de la operación
 
-- [ ] Traslados entre bodegas: crear (reserva), despachar, recibir, cancelar.
+- [x] Traslados entre bodegas: crear (reserva), despachar, recibir, cancelar.
+- [x] Órdenes de producción sin materiales y liberación de lotes con la cantidad que salió, corregible con motivo.
 - [ ] Devoluciones en cuatro pasos con responsable distinto en cada uno, verificado por permiso; la nota crédito incluye el IVA facturado.
 - [ ] Importación de catálogo.
 
@@ -210,7 +211,7 @@ Hasta esta fase el frontend refresca por consulta periódica.
 
 ## Aplazado, sin fecha
 
-Producción y planta (congelado; sus colecciones existen desde la Fase 0), tienda web, consumidor de `colaSalida` e integraciones externas, informes.
+Materiales y consumo de empaque en producción, tienda web, consumidor de `colaSalida` e integraciones externas, informes.
 
 ---
 

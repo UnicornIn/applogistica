@@ -78,6 +78,15 @@ def _i(nombre: str, claves: list[tuple[str, int]], **opciones: Any) -> IndexMode
     return IndexModel(claves, name=nombre, **opciones)
 
 
+# Una misma clave no crea dos documentos; los que no traen clave no cuentan
+_IDEMPOTENCIA = _i(
+    "idempotencia",
+    [("idempotencyKey", ASCENDING)],
+    unique=True,
+    partialFilterExpression={"idempotencyKey": {"$type": "string"}},
+)
+
+
 # ── colecciones ──────────────────────────────────────────────────────────────
 
 COLECCIONES: list[Coleccion] = [
@@ -524,9 +533,58 @@ COLECCIONES: list[Coleccion] = [
         ),
         [_i("fecha", [("fecha", DESCENDING)])],
     ),
-    Coleccion("traslados", obj(["_id", "estado"], _id=TXT, estado=en(E.EstadoTraslado))),
+    Coleccion(
+        "traslados",
+        obj(
+            ["_id", "estado", "origen", "destino", "items", "creadoEn", "version"],
+            _id=TXT,
+            estado=en(E.EstadoTraslado),
+            origen=TXT,
+            destino=TXT,
+            items=lista(obj(["sku", "cant"], sku=TXT, cant=ENTERO), minimo=1),
+            lineas=lista(
+                obj(
+                    ["clase", "item", "lote", "cant"],
+                    clase=en(E.ClaseItem),
+                    item=TXT,
+                    lote=TXT,
+                    cant=ENTERO,
+                )
+            ),
+            nota=TXT_O,
+            fechas=OBJ_LIBRE,
+            creadoPor=TXT,
+            idempotencyKey=TXT_O,
+            creadoEn=FECHA,
+            version=ENTERO,
+        ),
+        [_i("creado", [("creadoEn", DESCENDING)]), _IDEMPOTENCIA],
+    ),
     Coleccion("devoluciones", obj(["_id", "estado"], _id=TXT, estado=en(E.EstadoDevolucion))),
-    Coleccion("producciones", obj(["_id", "estado"], _id=TXT, estado=en(E.EstadoProduccion))),
+    Coleccion(
+        "producciones",
+        obj(
+            ["_id", "estado", "sku", "bodegaId", "cantidad", "lote", "creadoEn", "version"],
+            _id=TXT,
+            estado=en(E.EstadoProduccion),
+            sku=TXT,
+            bodegaId=TXT,
+            cantidad=ENTERO,
+            cantidadLiberada={"bsonType": ["int", "long", "null"]},
+            lote=TXT,
+            nota=TXT_O,
+            observacion=TXT_O,
+            motivoRechazo=TXT_O,
+            liberadoPor=TXT_O,
+            correcciones=lista(OBJ_LIBRE),
+            fechas=OBJ_LIBRE,
+            creadoPor=TXT,
+            idempotencyKey=TXT_O,
+            creadoEn=FECHA,
+            version=ENTERO,
+        ),
+        [_i("creado", [("creadoEn", DESCENDING)]), _IDEMPOTENCIA],
+    ),
     Coleccion(
         "pedidosWebImportados", obj(["_id", "fecha"], _id=TXT, fecha=FECHA, movimientoId=TXT_O)
     ),

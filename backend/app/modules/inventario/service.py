@@ -273,6 +273,18 @@ class InventarioService:
             )
             await self.repo.ajustar_reserva(r["_id"], CERO, fecha, s)
 
+    async def aplicar_en(
+        self, s: AsyncClientSession, ctx: Contexto, tipo: TipoMovimiento, bodega: str,
+        lineas: list[Linea], ref: str, nota: str | None = None,
+    ) -> Doc:  # fmt: skip
+        """Entradas (o correcciones) de otro módulo, con lotes ya conocidos."""
+        fecha = datetime.now(UTC)
+        for ln in lineas:
+            await self._aplicar(s, bodega, ln, fecha, [])
+        mov = self._movimiento(ctx, tipo, bodega, lineas, ref, nota or None, fecha, None)
+        await self.repo.insertar_movimiento(mov, s)
+        return mov
+
     async def despachar_fifo(
         self, s: AsyncClientSession, ctx: Contexto, tipo: TipoMovimiento, ref: str, bodega: str,
         items: list[tuple[str, Decimal]],
@@ -339,24 +351,22 @@ class InventarioService:
         return filtro
 
     async def disponible(self, ctx: Contexto, bodega: str | None, clase: str | None) -> list[Doc]:
-        if not ctx.puede("inventario.ver"):
-            return await self._disponible_para_pedir(ctx, bodega)
+        ctx.exigir("inventario.ver")
         filtro = self._bodega_visible(ctx, bodega)
         if clase:
             filtro["clase"] = clase
         return await self.repo.lista_disponible(filtro)
 
-    async def _disponible_para_pedir(self, ctx: Contexto, bodega: str | None) -> list[Doc]:
-        """Quien pide sin ver inventario (el distribuidor) sabe cuánto puede pedir en las
-        bodegas que despachan a sus clientes; no ve el stock total ni lo reservado."""
-        if ctx.clientes is None or not ctx.puede("pedidos.crear"):
-            raise sin_permiso("inventario.ver")
-        clientes = await consultas.documentos(self.repo.db, "clientes", set(ctx.clientes))
-        bodegas = {c["bodegaId"] for c in clientes.values() if c.get("bodegaId")}
-        if bodega:
-            bodegas &= {bodega}
-        docs = await self.repo.lista_disponible({"clase": PT, "bodegaId": {"$in": sorted(bodegas)}})
-        return [{k: d[k] for k in ("_id", "bodegaId", "clase", "item", "disponible")} for d in docs]
+    async def no_alcanza(self, cliente_id: str, items: list[tuple[str, int]]) -> list[str]:
+        """Los SKU que no alcanzan en la bodega del cliente. Quien pide se entera antes
+        de confirmar, sin que se le diga cuánto hay. El llamador ya validó el alcance."""
+        cliente = await consultas.cliente(self.repo.db, cliente_id) or {}
+        docs = await self.repo.lista_disponible(
+            {"clase": PT, "bodegaId": cliente.get("bodegaId"),
+             "item": {"$in": [sku for sku, _ in items]}}
+        )  # fmt: skip
+        hay = {d["item"]: d["disponible"] for d in docs}
+        return [sku for sku, cant in items if hay.get(sku, CERO) < cant]
 
     async def saldos(self, ctx: Contexto, bodega: str | None, item: str | None) -> list[Doc]:
         ctx.exigir("inventario.ver")

@@ -40,7 +40,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .who{margin-top:auto;padding:12px 10px 0;border-top:1px solid rgba(55,53,47,.09);font-size:12px;color:var(--muted)}
 .who b{display:block;color:var(--text);font-weight:600;font-size:13px}
 
-.main{padding:56px clamp(20px,6vw,96px) 120px;max-width:1240px;width:100%}
+.main{min-width:0;padding:56px clamp(20px,6vw,96px) 120px;max-width:1240px;width:100%}
 .pi{font-size:52px;line-height:1;margin:0 0 14px}
 .ph{margin-bottom:26px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
 .ph .lede{color:var(--muted);max-width:70ch;margin:8px 0 0;font-size:15px}
@@ -113,7 +113,7 @@ tr.lots th,tr.lots td{padding:4px 8px;border:0;background:transparent}
 .kv div span{display:block;color:var(--muted);font-size:12.5px}
 .kv div span.chip{display:inline-block}
 .kv div b{font-weight:500}
-.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:0 0 12px;overflow-x:auto}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:0 0 12px;overflow-x:auto;overflow-y:hidden}
 .tabs button{all:unset;cursor:pointer;padding:6px 8px 8px;margin-bottom:-1px;font-size:14px;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap}
 .tabs button:hover{color:var(--text)}
 .tabs button.on{border-bottom-color:var(--text);color:var(--text);font-weight:500}
@@ -391,6 +391,29 @@ option{background:#fff;color:var(--text)}
 .fac-pie{margin-top:16px}
 
 /* Imprimir o guardar en PDF: solo la hoja, sin menú, fondos ni acciones */
+/* Condiciones de compra: quedan fijas arriba al bajar por la lista de productos */
+.reglas{position:sticky;top:10px;z-index:5;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:0 0 16px}
+.regla{padding:12px 16px;border-radius:14px;background:rgba(255,255,255,.93);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid var(--frost-line);box-shadow:0 6px 20px rgba(30,60,90,.1)}
+.regla>span{display:block;color:var(--muted);font-size:12.5px}
+.regla b{display:block;font-size:17px;font-weight:600}
+.regla small{font-size:12.5px;font-weight:400;color:var(--muted)}
+.regla p{margin:4px 0 0;font-size:13px}
+.regla.mal{background:rgba(251,240,210,.96)}
+.avance{height:5px;border-radius:5px;background:rgba(36,120,184,.15);margin-top:8px;overflow:hidden}
+.avance i{display:block;height:100%;border-radius:5px;background:var(--blue);transition:width .25s}
+.regla.ok .avance i{background:#2f9e63}
+.totales{padding:14px 18px;border-radius:14px;background:rgba(255,255,255,.55);border:1px solid var(--frost-line)}
+.totales b{font-size:16px}
+.totales b.gr{font-size:20px;font-weight:600}
+/* En celular van en dos columnas y debajo del menú, que también queda fijo */
+@media (max-width:860px){
+  .reglas{top:calc(150px + env(safe-area-inset-top,0px));grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+  .regla{padding:8px 11px}
+  .regla b{font-size:14px}
+  .regla p{font-size:12px}
+  .regla>span,.regla small{font-size:11.5px}
+}
+
 @media print{
   @page{margin:14mm}
   body,html{background:#fff !important}

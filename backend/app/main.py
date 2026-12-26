@@ -22,7 +22,9 @@ from app.modules.inventario.router import router as inventario_router
 from app.modules.maestros.router import router as maestros_router
 from app.modules.pedidos.router import router as pedidos_router
 from app.modules.precios.router import router as precios_router
+from app.modules.produccion.router import router as produccion_router
 from app.modules.salud.router import router as salud_router
+from app.modules.traslados.router import router as traslados_router
 from app.worker.tareas import bucle
 
 
@@ -74,6 +76,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(precios_router)
     app.include_router(pedidos_router)
     app.include_router(facturas_router)
+    app.include_router(traslados_router)
+    app.include_router(produccion_router)
     # Siempre al final: /{coleccion} es un comodín
     app.include_router(maestros_router)
     return app

@@ -305,6 +305,11 @@ class PedidosService:
             if clave_usuario and (previo := await self.repo.por_clave(clave_usuario)):
                 return previo
             raise
+        except ErrorNegocio as exc:
+            # Al distribuidor se le dice qué no alcanza, no cuánto hay en bodega
+            if exc.codigo == CodigoError.STOCK_INSUFICIENTE and ctx.clientes is not None:
+                exc.datos.pop("disponible", None)
+            raise
 
     async def _destinatarios(
         self, ctx: Contexto, cliente: Doc, bodega: Doc

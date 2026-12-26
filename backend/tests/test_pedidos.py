@@ -294,7 +294,7 @@ def test_distribuidor_y_bodega_ven_y_hacen_solo_lo_suyo(
     assert api.post(f"/pedidos/{ajeno['id']}/entregar", headers=dist).status_code == 404
 
 
-def test_distribuidor_ve_lo_disponible_solo_en_su_bodega(
+def test_distribuidor_sabe_si_alcanza_pero_no_cuanto_hay(
     api: TestClient, admin: H, crear_usuario: CrearUsuario, entrar: Entrar
 ) -> None:
     api.post(
@@ -302,20 +302,21 @@ def test_distribuidor_ve_lo_disponible_solo_en_su_bodega(
         json={"bodegaId": "gua", "lineas": [{"item": "P1", "lote": "L-G", "cant": "7"}]},
         headers=admin,
     )
+    # En Guarne hay P1, pero a cli-a le despacha Medellín: cuenta solo su bodega
     dist = entrar(crear_usuario("distribuidor", clientes=["cli-a"]))
-    crear(api, dist, "cli-a", ("P1", 2))
-    items = api.get("/inventario/disponible", headers=dist).json()["items"]
-    assert {(d["bodegaId"], d["item"], d["disponible"]) for d in items} == {
-        ("med", "P1", 24), ("med", "P2", 10),
-    }  # fmt: skip
-    assert all("enStock" not in d and "reservado" not in d for d in items)
-    r = api.get("/inventario/disponible?bodegaId=gua", headers=dist)
-    assert r.json()["items"] == []
-    for ruta in ("saldos", "movimientos", "kardex?bodegaId=med"):
+    crear(api, dist, "cli-a", ("P1", 2))  # quedan 24 libres
+
+    def faltan(cant: int) -> list[str]:
+        items = [{"sku": "P1", "cant": cant}, {"sku": "P2", "cant": 1}]
+        r = api.post("/precios/cotizar", json={"clienteId": "cli-a", "items": items}, headers=dist)
+        assert r.status_code == 200, r.text
+        return list(r.json()["sinStock"])
+
+    assert faltan(24) == [] and faltan(25) == ["P1"]
+    r = pedir(api, dist, "cli-a", ("P1", 25))
+    assert r.status_code == 409 and "disponible" not in r.json()["error"]["datos"]
+    for ruta in ("disponible", "saldos", "movimientos", "kardex?bodegaId=med"):
         assert api.get(f"/inventario/{ruta}", headers=dist).status_code == 403
-    # Quien no pide ni ve inventario sigue sin acceso
-    calidad = entrar(crear_usuario("calidad"))
-    assert api.get("/inventario/disponible", headers=calidad).status_code == 403
 
 
 def test_listado_filtrado_y_paginado(api: TestClient, admin: H) -> None:

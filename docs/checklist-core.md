@@ -29,12 +29,12 @@ Hazlo en orden, porque cada parte usa lo que dejó la anterior. Toma nota del n�
 ## 4. Pedido (el distribuidor nuevo)
 
 - [ ] Entra con el correo y la contraseña del paso 1.
-- [ ] El menú solo muestra Nuevo pedido, Mis pedidos y Devoluciones.
+- [ ] El menú solo muestra Nuevo pedido y Mis pedidos.
 - [ ] El producto con precio especial sale con ese precio.
 - [ ] Una cantidad que no cumple el múltiplo se marca y no deja pedir.
 - [ ] Por debajo del mínimo no deja pedir y dice cuánto falta.
-- [ ] La columna "Disponible" muestra cuánto hay en su bodega, o "Agotado".
-- [ ] Pedir más de lo disponible marca la cantidad, dice cuánto hay y no deja pedir.
+- [ ] Arriba se ven siempre, aunque baje por la lista, su pedido mínimo (y cuánto le falta) y de a cuántas unidades se pide. No ve cuánto stock hay.
+- [ ] Pedir más de lo que hay marca la cantidad, avisa que no alcanza (sin decir cuánto hay) y no deja pedir.
 - [ ] Haz un pedido válido con 10 unidades del producto que cargaste. Queda en "Recibido".
 - [ ] Subtotal + IVA = total.
 - [ ] En "Mis pedidos" solo ve los suyos.
@@ -77,4 +77,5 @@ Hazlo en orden, porque cada parte usa lo que dejó la anterior. Toma nota del n�
 
 - **Correos:** se ven en el pedido como "Por enviar". El backend los envía solo, cada 30 segundos, si `SMTP_CLAVE` está en `backend/.env`.
 - **Siigo:** el número se anota a mano en la factura.
-- **Devoluciones, traslados, producción, liberación de lotes y tienda web:** las pantallas están en el menú, pero aún no guardan en el servidor.
+- **Devoluciones y tienda web:** las pantallas están en el menú, pero aún no guardan en el servidor.
+- **Producción:** todavía no descuenta material de empaque.
