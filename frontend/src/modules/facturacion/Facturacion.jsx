@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { S, bump } from '../../lib/store.js';
 import { L, cfg, cli, bodName } from '../../lib/data.js';
-import { inR } from '../../lib/rango.js';
+import { inR, rango } from '../../lib/rango.js';
 import { N, money, fd, fdt } from '../../lib/format.js';
 import { openPedido, openFactura, run } from '../../lib/ui.js';
 import { MODO_SERVIDOR } from '../../services/api.js';
@@ -9,6 +9,7 @@ import * as facturas from '../../services/facturas.js';
 import { Head, Table, Empty } from '../../components/ui.jsx';
 import DateBar from '../../components/DateBar.jsx';
 import { openDev } from '../devoluciones/DevolucionDetalle.jsx';
+import { veDevoluciones } from '../../lib/access.js';
 import { porFacturar, facturado } from '../../lib/constants.js';
 
 const Fila = ({ onOpen, children }) => (
@@ -36,11 +37,12 @@ const SIIGO = f => f.estado === 'anulada' ? 'Anulada' : f.siigo?.estado === 'emi
 function FacturasServidor({ P }){
   const [F, setF] = useState(null);
   const [vuelta, setVuelta] = useState(0);
+  const [desde, hasta] = rango();
   useEffect(() => {
     let vivo = true;
-    facturas.listar().then(d => { if(vivo) setF(d); }, () => { if(vivo) setF([]); });
+    facturas.listar({ desde, hasta }).then(d => { if(vivo) setF(d); }, () => { if(vivo) setF([]); });
     return () => { vivo = false; };
-  }, [vuelta, P.length]);
+  }, [vuelta, P.length, desde, hasta]);
   const facturar = async p => { let f; if(await run(async () => { f = await facturas.crear(p.id); }, `Factura generada para ${p.id}.`)){ setVuelta(v => v + 1); openFactura(f.id); } };
   const cola = P.filter(porFacturar).sort((a, b) => (a.fechas?.despachado || 0) - (b.fechas?.despachado || 0));
   const hist = (F || []).filter(f => inR(Date.parse(f.fecha)));
@@ -82,12 +84,12 @@ function Facturas({ P }){
 }
 
 export default function Facturacion(){
-  const P = L('pedidos'), D = L('devoluciones'), t = S.facTab, mail = cfg().correoFacturacion;
+  const P = L('pedidos'), D = L('devoluciones'), conNC = veDevoluciones(), t = conNC ? S.facTab : 'pedidos', mail = cfg().correoFacturacion;
   const nP = P.filter(porFacturar).length, nD = D.filter(d => d.estado === 'recibida').length;
   const tab = (k, txt, n) => <button role="tab" className={t === k ? 'on' : ''} aria-selected={t === k} onClick={() => { S.facTab = k; bump(); }}>{txt} <span className="sub">{n}</span></button>;
   return (<>
-    <Head t="Por facturar" sub={`Pedidos despachados que esperan factura y devoluciones recibidas que esperan nota crédito en Siigo.${mail ? ` Los avisos por correo van a ${mail}.` : ''}`} />
-    <div className="tabs" role="tablist">{tab('pedidos', 'Facturas', nP)}{tab('nc', 'Notas crédito', nD)}</div>
+    <Head t="Por facturar" sub={`Pedidos despachados que esperan factura${conNC ? ' y devoluciones recibidas que esperan nota crédito en Siigo' : ''}.${mail ? ` Los avisos por correo van a ${mail}.` : ''}`} />
+    {conNC && <div className="tabs" role="tablist">{tab('pedidos', 'Facturas', nP)}{tab('nc', 'Notas crédito', nD)}</div>}
     {t === 'nc' ? <NotasCredito D={D} /> : <Facturas P={P} />}
   </>);
 }

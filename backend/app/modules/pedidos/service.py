@@ -9,7 +9,7 @@ Las transiciones logísticas válidas están en `TRANSICIONES` y en ningún otro
 """
 
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
@@ -29,9 +29,9 @@ from app.modules.pedidos.repository import Doc, PedidosRepository
 from app.modules.precios.service import PreciosService
 from app.shared.enums import EstadoCorreo, EstadoPago, EstadoPedido, TipoMovimiento, TipoReserva
 from app.shared.ids import id_pedido
+from app.shared.zona import ZONA
 
 TOPE_PAGINA = 200
-ZONA = timezone(timedelta(hours=-5), "COT")  # Colombia no cambia de horario
 
 
 @dataclass(frozen=True, slots=True)
@@ -304,6 +304,11 @@ class PedidosService:
         except DuplicateKeyError:
             if clave_usuario and (previo := await self.repo.por_clave(clave_usuario)):
                 return previo
+            raise
+        except ErrorNegocio as exc:
+            # Al distribuidor se le dice qué no alcanza, no cuánto hay en bodega
+            if exc.codigo == CodigoError.STOCK_INSUFICIENTE and ctx.clientes is not None:
+                exc.datos.pop("disponible", None)
             raise
 
     async def _destinatarios(

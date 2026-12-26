@@ -1,6 +1,6 @@
 import { S, bump } from '../../lib/store.js';
 import { L, cli, bod, bodName, activos } from '../../lib/data.js';
-import { isRealAdmin } from '../../lib/access.js';
+import { isRealAdmin, veDevoluciones } from '../../lib/access.js';
 import { inR } from '../../lib/rango.js';
 import { db } from '../../services/db.js';
 import { N, money, fd } from '../../lib/format.js';
@@ -8,6 +8,7 @@ import { go, run } from '../../lib/ui.js';
 import { Head, Table, Empty, Uname } from '../../components/ui.jsx';
 import DateBar from '../../components/DateBar.jsx';
 import PedidosTable from '../pedidos/PedidosTable.jsx';
+import useHistorial from '../pedidos/useHistorial.js';
 import { DEV_EST } from '../devoluciones/constants.js';
 import { openDev } from '../devoluciones/DevolucionDetalle.jsx';
 import { openClienteEditar } from './ClienteForm.jsx';
@@ -60,6 +61,12 @@ function Precios({ x }){
     </form></>);
 }
 
+function PedidosDe({ x }){
+  const { pedidos, cargando } = useHistorial(x.id);
+  const P = pedidos.filter(p => p.clienteId === x.id && inR(p.fechas?.recibido)).sort((a, b) => (b.fechas?.recibido || 0) - (a.fechas?.recibido || 0));
+  return <><DateBar label="Fecha del pedido" />{P.length ? <PedidosTable list={P} c={{ rol: 'distribuidor' }} /> : <Empty>{cargando ? 'Cargando el historial…' : 'No hay pedidos en estas fechas.'}</Empty>}</>;
+}
+
 export default function Cliente({ c, param }){
   const x = cli(param);
   if(!x){ S.view = 'clientes'; return <Clientes />; }
@@ -68,11 +75,8 @@ export default function Cliente({ c, param }){
   let body = null;
   if(tab === 'resumen') body = <Resumen x={x} />;
   if(tab === 'precios' && admin) body = MODO_SERVIDOR ? <PreciosCliente key={x.id} x={x} /> : <Precios key={x.id} x={x} />;
-  if(tab === 'pedidos'){
-    const P = L('pedidos').filter(p => p.clienteId === x.id && inR(p.fechas?.recibido)).sort((a, b) => (b.fechas?.recibido || 0) - (a.fechas?.recibido || 0));
-    body = <><DateBar label="Fecha del pedido" />{P.length ? <PedidosTable list={P} c={{ rol: 'distribuidor' }} /> : <Empty>No hay pedidos en estas fechas.</Empty>}</>;
-  }
-  if(tab === 'devoluciones'){
+  if(tab === 'pedidos') body = <PedidosDe key={x.id} x={x} />;
+  if(tab === 'devoluciones' && veDevoluciones()){
     const D = L('devoluciones').filter(d => d.clienteId === x.id);
     body = D.length ? <Table heads={['Devolución', 'Pedido', 'Motivo', 'Paso', ['Valor', 'r']]}
       rows={D.map(d => <tr key={d.id} className="click" tabIndex={0} onClick={() => openDev(d.id)} onKeyDown={e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openDev(d.id); } }}><td>{d.id}</td><td>{d.pedidoId}</td><td>{d.motivo}</td><td>{DEV_EST[d.estado]}</td><td className="r">{d.valor ? money(d.valor) : '—'}</td></tr>)} /> : <Empty>Sin devoluciones.</Empty>;
@@ -81,7 +85,7 @@ export default function Cliente({ c, param }){
     <Head t={x.nombre} sub={`${x.tipo || ''}${x.ciudad ? ', ' + x.ciudad : ''}`}
       right={<><button className="btn" onClick={() => go('clientes')}>Volver</button>{admin && <><button className="btn" onClick={() => openClienteEditar(x.id)}>Editar datos</button><button className="btn pk" onClick={pedirComo}>Hacer pedido para este cliente</button></>}</>} />
     <div className="tabs" role="tablist">
-      {Object.entries(TABS).filter(([k]) => admin || k !== 'precios').map(([k, t]) => <button key={k} role="tab" aria-selected={k === tab} className={k === tab ? 'on' : ''} onClick={() => { S.tab = k; bump(); }}>{t}</button>)}
+      {Object.entries(TABS).filter(([k]) => (admin || k !== 'precios') && (k !== 'devoluciones' || veDevoluciones())).map(([k, t]) => <button key={k} role="tab" aria-selected={k === tab} className={k === tab ? 'on' : ''} onClick={() => { S.tab = k; bump(); }}>{t}</button>)}
     </div>
     {body}
   </>);

@@ -4,6 +4,7 @@ import { L, bodegas, bod, bodName } from '../../lib/data.js';
 import { alertasStock } from '../../lib/inventory.js';
 import { num } from '../../lib/format.js';
 import { go } from '../../lib/ui.js';
+import { veDevoluciones } from '../../lib/access.js';
 import { porFacturar } from '../../lib/constants.js';
 
 export default function Inicio({ c }){
@@ -13,8 +14,8 @@ export default function Inicio({ c }){
     ['pedidos', 'En preparación', P.filter(p => p.estado === 'preparacion').length],
     ['facturacion', 'Despachados por facturar', P.filter(porFacturar).length],
     ['calidad', 'Lotes por liberar', L('producciones').filter(o => o.estado === 'por_liberar').length],
-    ['devoluciones', 'Devoluciones por aprobar', D.filter(d => d.estado === 'solicitada').length],
-    ['facturacion', 'Notas crédito por emitir', D.filter(d => d.estado === 'recibida').length]
+    ...(veDevoluciones() ? [['devoluciones', 'Devoluciones por aprobar', D.filter(d => d.estado === 'solicitada').length],
+    ['facturacion', 'Notas crédito por emitir', D.filter(d => d.estado === 'recibida').length]] : [])
   ];
   const sinB = L('clientes').filter(x => x.activo !== false && !bod(x.bodegaId));
   const al = alertasStock();

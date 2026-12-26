@@ -7,9 +7,9 @@
    - Inventario (saldos, disponible y los últimos movimientos) llega de /inventario
      y se escribe con services/inventario.js. Las listas de precio llegan en el
      snapshot y se escriben con services/precios.js. Los pedidos más recientes
-     llegan de /pedidos y se escriben con services/pedidos.js. Traslados,
-     devoluciones y producción todavía no tienen endpoints: se entregan vacías y escribir en ellas
-     avisa con un error claro.
+     llegan de /pedidos y se escriben con services/pedidos.js. Traslados y
+     producciones llegan y se escriben con sus servicios. Devoluciones todavía no tiene
+     endpoints: se entrega vacía y escribir en ella avisa con un error claro.
    - Aquí se traduce la forma de los datos entre la pantalla y el servidor, para no
      tocar las pantallas hasta que se rehagan sus formularios (§3.5). */
 import { pedir, nuevaClave } from './api.js';
@@ -21,6 +21,8 @@ const INVENTARIO = ['saldos', 'disponible', 'movimientos'];
 const PRECIOS = ['listasPrecio'];
 // De solo lectura: los más recientes, de GET /pedidos; se escriben con services/pedidos.js
 const PEDIDOS = ['pedidos'];
+// De solo lectura: se escriben con services/traslados.js y services/produccion.js
+const OPERACION = ['traslados', 'producciones'];
 const PEDIDOS_RECIENTES = 600;
 const ULTIMOS_MOVIMIENTOS = 500;
 const REFRESCO_MS = 30000;
@@ -37,14 +39,13 @@ const noDisponible = c => Object.assign(
 /* ── traducción servidor ⇄ pantalla ───────────────────────────────────── */
 
 const ms = f => (f ? new Date(f).getTime() : 0);
+const enMs = fechas => Object.fromEntries(Object.entries(fechas || {}).map(([k, v]) => [k, ms(v)]));
 
 function aPantalla(c, d){
   if(c === 'saldos') return { ...d, bodega: d.bodegaId, desde: ms(d.desde) || Infinity };
   if(c === 'disponible') return { ...d, bodega: d.bodegaId };
-  if(c === 'pedidos') return {
-    ...d, bodega: d.bodegaId, creado: ms(d.creadoEn),
-    fechas: Object.fromEntries(Object.entries(d.fechas || {}).map(([k, v]) => [k, ms(v)])),
-  };
+  if(c === 'pedidos') return { ...d, bodega: d.bodegaId, creado: ms(d.creadoEn), fechas: enMs(d.fechas) };
+  if(OPERACION.includes(c)) return { ...d, fechas: enMs(d.fechas), correcciones: (d.correcciones || []).map(x => ({ ...x, fecha: ms(x.fecha) })) };
   if(c === 'movimientos') return { ...d, bodega: d.bodegaId, fecha: ms(d.fecha), usuario: d.usuarioId };
   if(c === 'clientes') return { ...d, descuento: d.descuentoPct ?? 0 };
   if(c === 'usuarios') return {
@@ -101,20 +102,41 @@ export async function refrescarInventario(){
   guardar('saldos', saldos); guardar('disponible', disponible); guardar('movimientos', movimientos);
 }
 
-export async function refrescarPedidos(){
+async function paginasDePedidos(filtro, tope){
   const docs = []; let antes = null;
-  try{
-    do{
-      const q = new URLSearchParams({ limite: '200', ...(antes ? { antes } : {}) });
-      const p = await pedir('GET', `/pedidos?${q}`);
-      docs.push(...p.items); antes = p.siguiente;
-    }while(antes && docs.length < PEDIDOS_RECIENTES);
-  }catch(e){ if(e.status !== 403) throw e; }
+  do{
+    const q = new URLSearchParams({ ...filtro, limite: '200', ...(antes ? { antes } : {}) });
+    const p = await pedir('GET', `/pedidos?${q}`);
+    docs.push(...p.items); antes = p.siguiente;
+  }while(antes && docs.length < tope);
+  return { docs, hayMas: !!antes };
+}
+
+let faltanPedidos = false;
+/* Verdadero si hay pedidos más viejos que los que se cargaron. */
+export const hayMasPedidos = () => faltanPedidos;
+
+export async function refrescarPedidos(){
+  let docs = [];
+  try{ const r = await paginasDePedidos({}, PEDIDOS_RECIENTES); docs = r.docs; faltanPedidos = r.hayMas; }
+  catch(e){ if(e.status !== 403) throw e; }
   guardar('pedidos', docs);
 }
 
+/* Todos los pedidos de un cliente o de unas fechas (ms, incluidas), sin el tope de los recientes. */
+export const historialPedidos = ({ clienteId, desde, hasta }) =>
+  paginasDePedidos({
+    ...(clienteId ? { clienteId } : {}),
+    ...(Number.isFinite(desde) ? { desde: new Date(desde).toISOString() } : {}),
+    ...(Number.isFinite(hasta) ? { hasta: new Date(hasta + 1).toISOString() } : {}),
+  }, Infinity).then(r => r.docs.map(d => aPantalla('pedidos', d)));
+
+export async function refrescarOperacion(){
+  await Promise.all(OPERACION.map(async c => guardar(c, await siPuede(pedir('GET', `/${c}`)))));
+}
+
 async function cargarTodo(){
-  const [s] = await Promise.all([pedir('GET', '/snapshot'), refrescarInventario(), refrescarPedidos()]);
+  const [s] = await Promise.all([pedir('GET', '/snapshot'), refrescarInventario(), refrescarPedidos(), refrescarOperacion()]);
   for(const c of [...SERVIDAS, ...PRECIOS]) guardar(c, s[c] || []);
 }
 /* Tras escribir por un endpoint de negocio (precios), para que las pantallas lo vean ya. */
@@ -145,7 +167,7 @@ export const db = {
     onSnapshot(ok){
       (subs[c] ||= new Set()).add(ok);
       vigilar();
-      if(![...SERVIDAS, ...INVENTARIO, ...PRECIOS, ...PEDIDOS].includes(c)) queueMicrotask(() => ok({ docs: [] }));
+      if(![...SERVIDAS, ...INVENTARIO, ...PRECIOS, ...PEDIDOS, ...OPERACION].includes(c)) queueMicrotask(() => ok({ docs: [] }));
       else asegurarCarga().then(() => ok(snap(c)), e => { console.error(e); ok({ docs: [] }); });
       return () => { subs[c].delete(ok); vigilar(); };
     },

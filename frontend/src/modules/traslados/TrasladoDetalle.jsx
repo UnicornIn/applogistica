@@ -1,27 +1,16 @@
-import { S } from '../../lib/store.js';
 import { L, bodName, prodName } from '../../lib/data.js';
 import { ctx, isRealAdmin } from '../../lib/access.js';
-import { addMov, pick } from '../../lib/inventory.js';
-import { db } from '../../services/db.js';
-import { N, num, fdt } from '../../lib/format.js';
-import { openModal, closeModal, toast, run } from '../../lib/ui.js';
+import { pick } from '../../lib/inventory.js';
+import * as traslados from '../../services/traslados.js';
+import { num, fdt } from '../../lib/format.js';
+import { openModal, closeModal, run } from '../../lib/ui.js';
 import { Table } from '../../components/ui.jsx';
 import { TR_EST } from './constants.js';
 
-const upd = (id, data) => db.doc('traslados/' + id).update(data);
-
-async function despachar(t){
-  if(!t || t.estado !== 'pendiente') return;
-  const picks = (t.items || []).map(i => pick(t.origen, 'pt', i.sku, i.cant));
-  if(picks.some(r => r.faltante > 0)){ toast('No hay stock suficiente en el origen.', true); return; }
-  const lineas = picks.flatMap(r => r.lineas);
-  if(await run(async () => { await addMov('traslado_salida', t.origen, lineas.map(l => ({ ...l, cant: -l.cant })), t.id); await upd(t.id, { estado: 'en_transito', lineas, fechas: { en_transito: Date.now() } }); }, 'Traslado despachado.')) closeModal();
-}
-async function recibir(t){
-  if(!t || t.estado !== 'en_transito') return;
-  if(await run(async () => { await addMov('traslado_entrada', t.destino, t.lineas || [], t.id); await upd(t.id, { estado: 'recibido', fechas: { recibido: Date.now() } }); }, 'Traslado recibido.')) closeModal();
-}
-const cancelar = async t => { if(await run(() => upd(t.id, { estado: 'cancelado', fechas: { cancelado: Date.now() } }), 'Traslado cancelado.')) closeModal(); };
+const hacer = async (fn, ok) => { if(await run(fn, ok)) closeModal(); };
+const despachar = t => hacer(() => traslados.despachar(t.id), 'Traslado despachado.');
+const recibir = t => hacer(() => traslados.recibir(t.id), 'Traslado recibido. El stock ya está en la bodega.');
+const cancelar = t => hacer(() => traslados.cancelar(t.id), 'Traslado cancelado. El stock vuelve a estar disponible.');
 
 function Detalle({ id }){
   const t = L('traslados').find(x => x.id === id); if(!t) return null;

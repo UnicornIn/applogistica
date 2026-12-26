@@ -9,7 +9,7 @@ export default function useSession(){
   const [acct, setAcct] = useState(null);
   const [restoring, setRestoring] = useState(true);
 
-  const limpiar = () => { S.view = null; S.D = {}; setAcct(null); };
+  const limpiar = () => { S.view = null; S.D = {}; S.rangos = {}; setAcct(null); };
   const signOut = async () => { await logout(); limpiar(); };
 
   useEffect(() => {

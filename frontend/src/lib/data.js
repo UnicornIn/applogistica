@@ -10,4 +10,6 @@ export const prodName = sku => prod(sku)?.nombre || sku;
 export const ins = id => L('insumos').find(i => i.id===id);
 export const itemName = (clase,id) => clase==='in' ? (ins(id)?.nombre || id) : prodName(id);
 export const cli = id => L('clientes').find(c => c.id===id);
+/* Internacional: compra en otra moneda o tiene un país distinto de Colombia. */
+export const esInternacional = (c, moneda) => (c?.moneda || moneda || 'COP') !== 'COP' || !!(c?.pais?.trim() && !/^col(ombia)?$/i.test(c.pais.trim()));
 export const activos = () => L('productos').filter(p => p.activo!==false).sort((a,b)=>(a.linea||'').localeCompare(b.linea||'')||(a.nombre||'').localeCompare(b.nombre||''));

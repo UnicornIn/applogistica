@@ -12,12 +12,12 @@ export const crear = (pedidoId, observaciones) =>
 
 export const obtener = id => pedir('GET', ruta(id));
 
-/* Las más recientes primero; `desde`/`hasta` en ms. */
+/* Las más recientes primero; `desde`/`hasta` en ms, ambos incluidos. */
 export async function listar({ desde, hasta, clienteId } = {}){
   const docs = []; let antes = null;
   do{
     const q = new URLSearchParams({ limite: '200', ...(antes ? { antes } : {}),
-      ...(desde ? { desde: new Date(desde).toISOString() } : {}), ...(hasta ? { hasta: new Date(hasta).toISOString() } : {}),
+      ...(Number.isFinite(desde) ? { desde: new Date(desde).toISOString() } : {}), ...(Number.isFinite(hasta) ? { hasta: new Date(hasta + 1).toISOString() } : {}),
       ...(clienteId ? { clienteId } : {}) });
     const p = await pedir('GET', `/facturas?${q}`);
     docs.push(...p.items); antes = p.siguiente;

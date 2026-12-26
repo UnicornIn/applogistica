@@ -7,6 +7,7 @@ import { L, cli, activos, bodName } from '../../lib/data.js';
 import { N, money } from '../../lib/format.js';
 import { go, errMsg, toast, openPedido } from '../../lib/ui.js';
 import { Head, Table, Empty } from '../../components/ui.jsx';
+import Condiciones from './Condiciones.jsx';
 import { MODO_SERVIDOR, nuevaClave } from '../../services/api.js';
 import { cotizar } from '../../services/precios.js';
 import * as pedidos from '../../services/pedidos.js';
@@ -45,14 +46,22 @@ export default function Nuevo({ c }){
   const setCant = (sku, v) => { S.cart = { ...cart, [sku]: Math.max(0, Math.floor(N(v))) }; bump(); };
   const multiplos = Object.fromEntries(Object.entries(cliente?.multiplos || {}).map(([k, v]) => [k.trim().toLowerCase(), N(v)]));
   const multiplo = p => multiplos[(p.linea || '').trim().toLowerCase()] || 1;
-  const malos = activos().filter(p => (cart[p.id] || 0) % multiplo(p));
+  const malos = activos().filter(p => (cart[p.id] || 0) % multiplo(p)).map(p => {
+    const m = multiplo(p), cant = cart[p.id], antes = Math.floor(cant / m) * m;
+    return { id: p.id, nombre: p.nombre, cant, antes, despues: antes + m };
+  });
+  // Una regla por línea; si todo el catálogo va igual, una sola sin nombrar la línea
+  const porLinea = [...new Map(activos().filter(p => multiplo(p) > 1).map(p => [(p.linea || '').trim().toLowerCase(), { linea: (p.linea || '').trim(), m: multiplo(p) }])).values()];
+  const grupos = porLinea.length && activos().every(p => multiplo(p) === porLinea[0].m) ? [{ linea: '', m: porLinea[0].m }] : porLinea;
   const disp = sku => N(L('disponible').find(d => d.bodega === cliente?.bodegaId && d.clase === 'pt' && d.item === sku)?.disponible);
-  // Si no llegó ningún dato no se sabe cuánto hay: no se dice "Agotado" ni se bloquea; el servidor valida al confirmar
+  // El distribuidor no ve cuánto hay en bodega: solo se le avisa si algo no alcanza
+  const verStock = c.rol !== 'distribuidor';
   const hayDatos = L('disponible').length > 0;
-  const sinStock = !hayDatos ? [] : activos().filter(p => (cart[p.id] || 0) > disp(p.id));
+  const sinStock = activos().filter(p => cot?.sinStock?.includes(p.id));
   const minimo = N(cliente?.pedidoMinimo);
   const conIva = !!cliente?.minimoIncluyeIva;
-  const falta = cot && minimo ? Math.max(0, minimo - N(conIva ? cot.total : cot.subtotal)) : 0;
+  const lleva = cot ? N(conIva ? cot.total : cot.subtotal) : 0;
+  const falta = Math.max(0, minimo - lleva);
 
   const enviar = async () => {
     if(!cot || enviando) return;
@@ -65,10 +74,10 @@ export default function Nuevo({ c }){
       go('pedidos'); openPedido(p.id);
     }catch(e){
       toast(errMsg(e), true);
-      // Otro pedido se llevó el stock: se trae lo que queda para que se vea cuánto se puede pedir
-      if(e.code === 'stock_insuficiente') refrescarInventario().catch(() => {});
+      // Otro pedido se llevó el stock mientras tanto: se trae lo que queda
+      if(e.code === 'stock_insuficiente' && verStock) refrescarInventario().catch(() => {});
       // Precio cambiado: se recotiza para que la pantalla muestre el vigente antes de confirmar
-      if(e.code === 'precio_desactualizado'){ S.cart = { ...cart }; bump(); }
+      if(['precio_desactualizado', 'stock_insuficiente'].includes(e.code)){ S.cart = { ...cart }; bump(); }
     }finally{ setEnviando(false); }
   };
 
@@ -81,11 +90,12 @@ export default function Nuevo({ c }){
         <option value="">Elige un cliente</option>{clientes.map(x => <option key={x.id} value={x.id}>{x.nombre}</option>)}
       </select></div>}
     {!cliente ? <Empty>{c.clienteId ? 'Tu usuario no está asociado a un cliente activo. Escríbenos para revisarlo.' : 'Elige el cliente para ver su catálogo y sus precios.'}</Empty> : <>
-      <Table heads={['Producto', ['Disponible', 'r'], ['Cantidad', 'r'], ['Precio', 'r'], ['Subtotal', 'r']]}
+      <Condiciones minimo={minimo} conIva={conIva} lleva={lleva} moneda={cot?.moneda || cliente.moneda || 'COP'} grupos={grupos} malos={malos} />
+      <Table heads={['Producto', ...(verStock ? [['Disponible', 'r']] : []), ['Cantidad', 'r'], ['Precio', 'r'], ['Subtotal', 'r']]}
         rows={activos().map(p => {
-          const ln = cot?.items.find(i => i.sku === p.id), d = disp(p.id), mal = malos.includes(p) || sinStock.includes(p);
+          const ln = cot?.items.find(i => i.sku === p.id), d = disp(p.id), mal = malos.some(x => x.id === p.id) || sinStock.includes(p);
           return <tr key={p.id}><td>{p.nombre}<div className="sub">{[p.presentacion, multiplo(p) > 1 && `de ${multiplo(p)} en ${multiplo(p)}`].filter(Boolean).join(' · ')}</div></td>
-            <td className="r">{d > 0 ? d : <span className="sub">{hayDatos ? 'Agotado' : '—'}</span>}</td>
+            {verStock && <td className="r">{d > 0 ? d : <span className="sub">{hayDatos ? 'Agotado' : '—'}</span>}</td>}
             <td className="r"><input type="number" min="0" step={multiplo(p)} style={{ width: 90 }} className={mal ? 'mal' : ''} aria-invalid={mal} value={cart[p.id] || ''} onChange={e => setCant(p.id, e.target.value)} aria-label={'Cantidad ' + p.nombre} /></td>
             <td className="r">{ln ? money(ln.precio, cot.moneda) : ''}</td><td className="r">{ln ? money(ln.subtotalLinea, cot.moneda) : ''}</td></tr>;
         })} />
@@ -95,10 +105,7 @@ export default function Nuevo({ c }){
         <div><span>IVA</span><b>{money(cot.impuestos, cot.moneda)}</b></div>
         <div><span>Total</span><b>{money(cot.total, cot.moneda)}</b></div>
       </div>}
-      {malos.length > 0 && <div className="note bk">{malos.map(p => `${p.nombre} va de ${multiplo(p)} en ${multiplo(p)}`).join(' · ')}.</div>}
-      {sinStock.length > 0 && <div className="note bk">{sinStock.map(p => disp(p.id) > 0 ? `De ${p.nombre} solo hay ${disp(p.id)}` : `${p.nombre} está agotado`).join(' · ')}. Ajusta la cantidad para poder pedir.</div>}
-      {!hayDatos && <div className="note">No pudimos consultar lo disponible. Puedes hacer el pedido: al confirmarlo se revisa si alcanza.</div>}
-      {falta > 0 && <div className="note">El pedido mínimo es {money(minimo, cot.moneda)} {conIva ? 'con IVA' : 'sin IVA'}: faltan {money(falta, cot.moneda)}.</div>}
+      {sinStock.length > 0 && <div className="note bk">No hay suficiente {sinStock.map(p => p.nombre + (verStock && hayDatos ? ` (quedan ${Math.max(0, disp(p.id))})` : '')).join(', ')} para esa cantidad. Bájala para poder pedir{verStock ? '' : ' o escríbenos'}.</div>}
       <label htmlFor="nv-n">Nota para bodega (dirección)</label>
       <textarea id="nv-n" rows={2} placeholder={cliente.direccion ? `Si no escribes nada se entrega en ${cliente.direccion}` : 'Dirección de entrega e indicaciones para bodega'} value={S.cartNota || ''} onChange={e => { S.cartNota = e.target.value; bump(); }} />
       <div className="btns">
