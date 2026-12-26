@@ -1,6 +1,6 @@
 import { S } from '../lib/store.js';
 import { ICON, ROLES } from '../lib/constants.js';
-import { NAV, badge } from '../lib/access.js';
+import { menu, badge } from '../lib/access.js';
 import { bodName, cli } from '../lib/data.js';
 import { go } from '../lib/ui.js';
 
@@ -11,7 +11,7 @@ export default function Shell({ c, a, onLogout, children }){
       <aside className="side">
         <div className="brand"><span><span className="bn">Rizos Felices</span><span className="bs">Operaciones Colombia</span></span></div>
         <nav className="nav" aria-label="Secciones">
-          {(NAV[c.rol] || []).map(([g, items], gi) => (
+          {menu(c.rol).map(([g, items], gi) => (
             <div key={gi} style={{ display: 'contents' }}>
               {g && <div className="grp">{g}</div>}
               {items.map(([v, t]) => { const n = badge(v, c); return (

@@ -77,5 +77,5 @@ Hazlo en orden, porque cada parte usa lo que dejó la anterior. Toma nota del n�
 
 - **Correos:** se ven en el pedido como "Por enviar". El backend los envía solo, cada 30 segundos, si `SMTP_CLAVE` está en `backend/.env`.
 - **Siigo:** el número se anota a mano en la factura.
-- **Devoluciones y tienda web:** las pantallas están en el menú, pero aún no guardan en el servidor.
+- **Devoluciones y tienda web:** aún no guardan en el servidor. Devoluciones solo la ve el superadmin.
 - **Producción:** todavía no descuenta material de empaque.

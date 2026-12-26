@@ -1,4 +1,5 @@
 import { S, bump } from '../../lib/store.js';
+import { veDevoluciones } from '../../lib/access.js';
 import { MOV } from '../../lib/constants.js';
 import { L, cfg, bod, bodegas, activos, itemName } from '../../lib/data.js';
 import { rango, inR } from '../../lib/rango.js';
@@ -19,7 +20,7 @@ function Ref({ m }){
   const link = fn => <button className="lnk" onClick={() => fn(m.ref)}>{m.ref}</button>;
   if(m.tipo === 'despacho_pedido' && L('pedidos').some(p => p.id === m.ref)) return link(openPedido);
   if(m.tipo.startsWith('traslado') && L('traslados').some(t => t.id === m.ref)) return link(openTras);
-  if(m.tipo === 'devolucion' && L('devoluciones').some(d => d.id === m.ref)) return link(openDev);
+  if(m.tipo === 'devolucion' && veDevoluciones() && L('devoluciones').some(d => d.id === m.ref)) return link(openDev);
   if((m.tipo === 'produccion_entrada' || m.tipo === 'consumo_insumos') && L('producciones').some(o => o.id === m.ref)) return link(openOp);
   return <>{m.ref}</>;
 }
